@@ -1,4 +1,4 @@
-Last rebuild: 2026-12-09T20:12:43.797Z
+Last rebuild: 2026-12-10T13:31:25.442Z
 
 Airtable records fetched : 35
 Projects built           : 34
