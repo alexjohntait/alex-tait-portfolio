@@ -1,16 +1,23 @@
 name: Rebuild site from Airtable
 
+# ─────────────────────────────────────────────────────────────────────────
+# PAUSED 2026-12-11. The site is now edited through the local Studio visual
+# editor (editor/), which is the source of truth. The automatic Airtable
+# rebuild is disabled so it can never overwrite Studio edits.
+#
+# Airtable is kept as an optional backup: press "Run workflow" below
+# (workflow_dispatch) to deliberately pull from Airtable and overwrite the
+# site's content with it. To go back to fully automatic rebuilds, uncomment
+# the `schedule` and `push` triggers below.
+# ─────────────────────────────────────────────────────────────────────────
+
 on:
-  schedule:
-    # every 6 hours: Airtable edits go live the same working day without
-    # racing manual pushes every half hour (use "Run workflow" for instant)
-    - cron: '0 */6 * * *'
+  # schedule:
+  #   - cron: '0 */6 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    # editing this file is a deliberate "run me now" — a no-UI manual trigger
-    # last kicked: 2026-10-22, sketch videos now compressed
-    paths: [".github/workflows/rebuild.yml"]
+  # push:
+  #   branches: [main]
+  #   paths: [".github/workflows/rebuild.yml"]
 
 # one rebuild at a time. Two overlapping runs both commit media and the
 # second one's push is rejected, which is how "all jobs have failed" arrives

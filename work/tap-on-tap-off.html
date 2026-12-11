@@ -258,24 +258,15 @@
     to   { opacity: 1; transform: none; }
   }
 
-  /* a colour tab under each tile, pulled from the artwork itself by script
-     (--tab). It lengthens on hover and the tile picks up a soft glow of the
-     same colour, so every piece answers the pointer in its own colour. */
-  .card:not(.sketch) .t::before {
-    content: ""; display: block; width: 26px; height: 5px; border-radius: 3px;
-    background: var(--tab, var(--accent)); margin-bottom: 12px;
-    transition: width .3s var(--out);
-  }
   .card:not(.sketch) .t { margin-top: 18px; }
   @media (hover: hover) {
-    .card:hover .t::before { width: 56px; }
     .card:not(.sketch) .shot { transition: box-shadow .3s ease; }
     .card:not(.sketch):hover .shot {
       box-shadow: 0 18px 44px -16px color-mix(in srgb, var(--tab, var(--accent)) 70%, transparent);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .card:not(.sketch) .t::before, .card:not(.sketch) .shot { transition: none; }
+    .card:not(.sketch) .shot { transition: none; }
   }
   /* one line of voice beside the mark, in the title face */
   .intro {
@@ -551,6 +542,7 @@
     .cs-next-t, .cs-foot a { transition: none; }
   }
 </style>
+  <link rel="stylesheet" href="/type.css" />
 </head>
 <body style="--pb:#c3afd4">
 
@@ -579,11 +571,11 @@
     <div class="cs-row solo"><figure class="cs-fig" style="--ar:3509 / 2481; --f:1.4143"><img src="../images/tap-on-tap-off-m6.png" alt="Tap on / Tap off, image 7" width="3509" height="2481" loading="lazy" decoding="async" /></figure></div>
   </div>
 
-  <a class="cs-next" href="hiit-workout.html" style="--pb:#509bf6">
-    <span><span class="cs-next-k">Next project</span><span class="cs-next-t">HIIT Workout</span></span>
+  <a class="cs-next" href="thinkartfully.html" style="--pb:#f5f1eb">
+    <span><span class="cs-next-k">Next project</span><span class="cs-next-t">ThinkArtfully</span></span>
   </a>
   <footer class="cs-foot">
-    <a href="clear.html">← CLEAR</a>
+    <a href="app-store.html">← App Store</a>
     <a href="../index.html">All work</a>
   </footer>
 </main>
@@ -683,8 +675,8 @@ addEventListener('pageshow', e => { if (e.persisted) document.body.classList.rem
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (document.getElementById('aboutwrap').classList.contains('open')) return;
-  if (e.key === 'ArrowRight') location.href = 'hiit-workout.html';
-  else if (e.key === 'ArrowLeft') location.href = 'clear.html';
+  if (e.key === 'ArrowRight') location.href = 'thinkartfully.html';
+  else if (e.key === 'ArrowLeft') location.href = 'app-store.html';
   else if (e.key === 'Escape') location.href = '../index.html';
 });
 
@@ -744,5 +736,6 @@ addEventListener('keydown', e => {
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(align, 150); });
 })();
 </script>
+<script src="/features.js"></script>
 </body>
 </html>

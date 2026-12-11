@@ -6,3 +6,8 @@ _*.js
 node_modules/
 .logo-frames/
 _grid-preview.html
+
+# scratch / local
+Claude outputs/
+editor/*.log
+.studio-history/

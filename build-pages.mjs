@@ -35,10 +35,9 @@ const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const isPersonal = p => String(p.category || '').includes('personal');
 
-/* the order the grid shows them in — newest first, commissions and personal
-   work kept apart — so Next on a page is the tile beside it on the grid */
-const byYear = list => list.slice().sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
-const RUNS = { work: byYear(PROJECTS.filter(p => !isPersonal(p))), sketchbook: byYear(PROJECTS.filter(isPersonal)) };
+/* the order the grid shows them in (as dragged in Studio), commissions and
+   personal work kept apart, so Next on a page is the tile beside it on the grid */
+const RUNS = { work: PROJECTS.filter(p => !isPersonal(p)), sketchbook: PROJECTS.filter(isPersonal) };
 
 /* the hero's real proportions, so a portrait piece is not blown up to the
    full width of the page and its box is reserved before it loads */
@@ -288,6 +287,7 @@ ${JSON.stringify(jsonld, null, 2)}
   ${FONTS}
   <link rel="preload" as="image" href="../images/${heroStill}" />
   <style>${CSS}${EXTRA_CSS}</style>
+  <link rel="stylesheet" href="/type.css" />
 </head>
 <body style="--pb:${esc(p.bg || '#eee')}">
 
@@ -386,6 +386,7 @@ addEventListener('keydown', e => {
 
 ${ALIGN}
 </script>
+<script src="/features.js"></script>
 </body>
 </html>`;
 

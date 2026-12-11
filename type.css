@@ -1,0 +1,6 @@
+@import url("https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap");
+/* Written by Studio's Type tab: change it there. */
+/* STUDIO_TYPE {"font":{"family":"Google Sans","wght":"400..700","kind":"sans-serif"},"roles":{"title":{"weight":500}}} */
+html:root { --sans: 'Google Sans', sans-serif; --mono: 'Google Sans', sans-serif; --body: 'Google Sans', sans-serif; --display: 'Google Sans', sans-serif; }
+html body { font-family: var(--sans); }
+html .card .t, html .product-title, html .pv-nav .ti { font-weight: 500; }
