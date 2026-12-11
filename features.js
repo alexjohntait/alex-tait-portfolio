@@ -1,6 +1,6 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
-window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":true,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100};
+window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100};
 window.SITE_STICKERS = [];
 
 (() => {
