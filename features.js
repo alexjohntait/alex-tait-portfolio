@@ -1,7 +1,7 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
 window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100};
-window.SITE_STICKERS = [];
+window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":1.2,"bg":"#f2f2f2","fg":"#ff0000","align":"left","mode":"grid","after":"dark-zone","cols":2}];
 
 (() => {
   const LIST = [
@@ -300,6 +300,16 @@ window.SITE_STICKERS = [];
   stkCSS.textContent = `
     .fx-stk { position: absolute; z-index: 40; pointer-events: none; user-select: none; touch-action: none; }
     .fx-stk.back { z-index: -1; }
+    .fx-stk.txt { border-radius: var(--r, 6px); white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.3; box-sizing: border-box; }
+    .fx-stk.txt:not(.edit) { pointer-events: auto; user-select: text; }
+    .fx-tcard { align-self: start; display: block; }
+    .fx-tcard .fx-tbox { border-radius: var(--r, 6px); white-space: pre-wrap; overflow-wrap: break-word; line-height: 1.3; }
+    @media (max-width: 620px) { .fx-tcard:not(.phones) { display: none; } }
+    .fx-tcard.edit { cursor: grab; touch-action: none; user-select: none; }
+    .fx-tcard.edit:hover { outline: 1px dashed rgba(255, 74, 29, .6); outline-offset: 4px; }
+    .fx-tcard.sel { outline: 2px dashed #ff4a1d; outline-offset: 4px; }
+    .fx-tcard.lift { opacity: .35; }
+    .fx-snap { outline: 2px dashed #1a73e8 !important; outline-offset: 4px; }
     .fx-stk img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
     @media (max-width: 620px) { .fx-stk:not(.phones) { display: none; } }
     .fx-stk.edit { pointer-events: auto; cursor: grab; }
@@ -327,10 +337,87 @@ window.SITE_STICKERS = [];
   addEventListener('resize', parallax);
 
   function select(d) {
-    document.querySelectorAll('.fx-stk.sel').forEach(x => { x.classList.remove('sel'); const h = x.querySelector('.fx-stk-h'); if (h) h.remove(); });
+    document.querySelectorAll('.fx-stk.sel, .fx-tcard.sel').forEach(x => { x.classList.remove('sel'); const h = x.querySelector('.fx-stk-h'); if (h) h.remove(); });
     if (!d) return;
     d.classList.add('sel');
-    d.insertAdjacentHTML('beforeend', '<i class="fx-stk-h"></i>');
+    if (!d.classList.contains('fx-tcard')) d.insertAdjacentHTML('beforeend', '<i class="fx-stk-h"></i>');
+  }
+
+  /* ── snapping text into the grid ──
+     A text block "in the grid" is a tile of its own, placed after a named
+     project (or another text block), so the masonry flows around it. */
+  const theGrid = () => document.getElementById('grid');
+  const keyOf = el => el.dataset.id || (el.dataset.tid ? 't:' + el.dataset.tid : null);
+  function snapTarget(x, y, self) {
+    const g = theGrid(); if (!g) return null;
+    const r = g.getBoundingClientRect();
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
+    for (const el of document.elementsFromPoint(x, y)) {
+      const c = el.closest && el.closest('#grid > .card');
+      if (c && c !== self && !c.hidden) return c;
+    }
+    return { gap: true };   // over the grid, between tiles
+  }
+  function afterFor(t, x, self) {
+    if (t.gap) return null;
+    const r = t.getBoundingClientRect();
+    let p = x > r.left + r.width / 2 ? t : t.previousElementSibling;
+    while (p && (p === self || !p.classList.contains('card') || !keyOf(p))) p = p.previousElementSibling;
+    return p ? keyOf(p) : '';
+  }
+  function markSnap(t) {
+    document.querySelectorAll('.fx-snap').forEach(x => x.classList.remove('fx-snap'));
+    if (t && !t.gap) t.classList.add('fx-snap');
+  }
+  function fitSpan(d) {
+    const g = theGrid(); if (!g || !d.isConnected) return;
+    const p = document.createElement('i'); p.className = 'gap-probe'; g.appendChild(p);
+    const gap = p.getBoundingClientRect().height; p.remove();
+    d.style.setProperty('--span', '1');
+    d.style.setProperty('--span', Math.max(1, Math.ceil((d.getBoundingClientRect().height + gap) / 4)));
+  }
+  const spanObs = 'ResizeObserver' in window ? new ResizeObserver(es => es.forEach(e => fitSpan(e.target.parentNode))) : null;
+
+  function grabGrid(d, s) {
+    d.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!d.classList.contains('sel')) { select(d); stkOpt.onSelect && stkOpt.onSelect(s.id); }
+      const x0 = e.clientX, y0 = e.clientY; let moved = false, t = null;
+      d.setPointerCapture(e.pointerId);
+      const move = ev => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+        moved = true; d.classList.add('lift');
+        t = snapTarget(ev.clientX, ev.clientY, d); markSnap(t);
+      };
+      const up = ev => {
+        d.removeEventListener('pointermove', move); d.removeEventListener('pointerup', up); d.removeEventListener('pointercancel', up);
+        d.classList.remove('lift'); markSnap(null);
+        if (!moved) return;
+        if (t) { const a = afterFor(t, ev.clientX, d); if (a !== null && a !== s.after) stkOpt.onChange && stkOpt.onChange(s.id, { after: a }); return; }
+        // dropped off the grid: it floats free again, where it was let go
+        const vw = innerWidth / 100, r = v => Math.round(v * 10) / 10;
+        stkOpt.onChange && stkOpt.onChange(s.id, { mode: 'free', x: r(ev.clientX / vw - 6), y: r((ev.clientY + scrollY) / vw - 2) });
+      };
+      d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+    });
+  }
+
+  function gridCard(s) {
+    const g = theGrid();
+    const d = document.createElement('div');
+    d.className = 'card fx-tcard' + (s.cols === 2 ? ' wide' : '') + (s.phones ? ' phones' : '') + (stkOpt.edit ? ' edit' : '');
+    d.dataset.tid = s.id; d.dataset.cats = 'advertising editorial personal';
+    const b = document.createElement('div'); b.className = 'fx-tbox';
+    b.style.cssText = 'padding:' + (s.pad ?? 1.2) + 'vw;background:' + (s.bg || 'transparent') + ';color:' + (s.fg || 'inherit') +
+      ';font-size:' + (s.fs ?? 1.4) + 'vw;text-align:' + (s.align || 'left');
+    b.textContent = s.text || '';
+    d.appendChild(b);
+    const a = s.after || '';
+    const ref = a && g.querySelector(a.startsWith('t:') ? '[data-tid="' + CSS.escape(a.slice(2)) + '"]' : '.card[data-id="' + CSS.escape(a) + '"]');
+    if (ref) ref.after(d); else if (!a) g.prepend(d); else g.append(d);
+    fitSpan(d); if (spanObs) spanObs.observe(b);
+    if (stkOpt.edit) { grabGrid(d, s); if (stkOpt.selected === s.id) select(d); }
   }
 
   function grab(d, s) {
@@ -343,12 +430,21 @@ window.SITE_STICKERS = [];
       const move = ev => {
         const dx = (ev.clientX - x0) / vw, dy = (ev.clientY - y0) / vw;
         if (sizing) { s.w = Math.max(2, Math.min(100, start.w + Math.max(dx, dy))); d.style.width = s.w + 'vw'; }
-        else { s.x = start.x + dx; s.y = start.y + dy; d.style.left = s.x + 'vw'; d.style.top = s.y + 'vw'; }
+        else {
+          s.x = start.x + dx; s.y = start.y + dy; d.style.left = s.x + 'vw'; d.style.top = s.y + 'vw';
+          if (s.kind === 'text') { d.style.pointerEvents = 'none'; markSnap(snapTarget(ev.clientX, ev.clientY, d)); d.style.pointerEvents = ''; }
+        }
       };
-      const up = () => {
+      const up = ev => {
         d.removeEventListener('pointermove', move); d.removeEventListener('pointerup', up); d.removeEventListener('pointercancel', up);
-        dragging = false; parallax();
+        dragging = false; parallax(); markSnap(null);
         const r = v => Math.round(v * 10) / 10;
+        if (!sizing && s.kind === 'text' && ev && ev.type === 'pointerup') {
+          d.style.pointerEvents = 'none';
+          const t = snapTarget(ev.clientX, ev.clientY, d), a = t && afterFor(t, ev.clientX, d);
+          d.style.pointerEvents = '';
+          if (t && a !== null) { stkOpt.onChange && stkOpt.onChange(s.id, { mode: 'grid', after: a, phones: true }); return; }
+        }
         if (s.x !== start.x || s.y !== start.y || s.w !== start.w) stkOpt.onChange && stkOpt.onChange(s.id, { x: r(s.x), y: r(s.y), w: r(s.w) });
       };
       d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
@@ -357,16 +453,30 @@ window.SITE_STICKERS = [];
 
   function renderStickers(list, opt) {
     stickers = Array.isArray(list) ? list : []; stkOpt = opt || {};
-    document.querySelectorAll('.fx-stk').forEach(d => d.remove());
+    document.querySelectorAll('.fx-stk, .fx-tcard').forEach(d => d.remove());
+    if (spanObs) spanObs.disconnect();
     const here = pageKey();
     for (const s of stickers) {
       if (s.page !== here) continue;
+      if (s.kind === 'text' && s.mode === 'grid' && theGrid()) { gridCard(s); continue; }
       const d = document.createElement('div');
       d.className = 'fx-stk' + (s.z === 'back' ? ' back' : '') + (s.phones ? ' phones' : '') + (stkOpt.edit ? ' edit' : '');
       d.dataset.id = s.id; d.setAttribute('aria-hidden', 'true');
       d.style.cssText = 'left:' + s.x + 'vw;top:' + s.y + 'vw;width:' + s.w + 'vw;rotate:' + (s.rot || 0) + 'deg';
-      const img = document.createElement('img'); img.src = '/' + s.src; img.alt = ''; img.draggable = false;
-      d.appendChild(img); document.body.appendChild(d);
+      if (s.kind === 'text') {
+        // a text block: real text for visitors and search engines, so not aria-hidden
+        d.removeAttribute('aria-hidden'); d.classList.add('txt');
+        d.style.padding = (s.pad ?? 1.2) + 'vw';
+        d.style.background = s.bg || 'transparent';
+        d.style.color = s.fg || 'inherit';
+        d.style.fontSize = (s.fs ?? 1.4) + 'vw';
+        d.style.textAlign = s.align || 'left';
+        d.textContent = s.text || '';
+      } else {
+        const img = document.createElement('img'); img.src = '/' + s.src; img.alt = ''; img.draggable = false;
+        d.appendChild(img);
+      }
+      document.body.appendChild(d);
       if (stkOpt.edit) { grab(d, s); if (stkOpt.selected === s.id) select(d); }
     }
     parallax();

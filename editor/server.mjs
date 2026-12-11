@@ -39,10 +39,17 @@ function readStickers() {
 function writeStickers(list) {
   const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d;
   const out = (Array.isArray(list) ? list : [])
-    .filter(s => s && /^[a-z0-9]{1,20}$/.test(s.id) && /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(s.page) && /^images\/[A-Za-z0-9._-]+$/.test(s.src))
+    .filter(s => s && /^[a-z0-9]{1,20}$/.test(s.id) && /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(s.page) && (s.kind === 'text' || /^images\/[A-Za-z0-9._-]+$/.test(s.src)))
     .slice(0, 300)
-    .map(s => ({ id: s.id, page: s.page, src: s.src, x: n(s.x, -50, 150, 40), y: n(s.y, -50, 5000, 10), w: n(s.w, 1, 100, 16),
-      rot: n(s.rot, -180, 180, 0), par: n(s.par, -100, 100, 0), z: s.z === 'back' ? 'back' : 'front', phones: !!s.phones }));
+    .map(s => {
+      const o = { id: s.id, page: s.page, x: n(s.x, -50, 150, 40), y: n(s.y, -50, 5000, 10), w: n(s.w, 1, 100, 16),
+        rot: n(s.rot, -180, 180, 0), par: n(s.par, -100, 100, 0), z: s.z === 'back' ? 'back' : 'front', phones: !!s.phones };
+      if (s.kind !== 'text') return { ...o, src: s.src };
+      const col = v => /^#[0-9a-fA-F]{6}$/.test(v) ? v : '';
+      return { ...o, kind: 'text', text: String(s.text || '').slice(0, 2000), fs: n(s.fs, 0.5, 8, 1.4), pad: n(s.pad, 0, 6, 1.2),
+        bg: col(s.bg), fg: col(s.fg), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'left',
+        mode: s.mode === 'grid' ? 'grid' : 'free', after: /^(t:)?[a-z0-9-]{0,80}$/.test(s.after || '') ? s.after || '' : '', cols: s.cols === 2 ? 2 : 1 };
+    });
   const js = fs.readFileSync(FEATURES, 'utf8'), line = 'window.SITE_STICKERS = ' + JSON.stringify(out) + ';';
   fs.writeFileSync(FEATURES, STICKERS_RE.test(js) ? js.replace(STICKERS_RE, () => line) : js.replace(FEATURES_RE, m => m + '\n' + line));
 }
@@ -201,7 +208,7 @@ async function review() {
       if (!m || !m.file || !fs.existsSync(path.join(IMAGES, m.file))) problems.push(p.title + ': missing file ' + (m && m.file || '(no hero)'));
     if (now.ASSETS[p.id] && now.ASSETS[p.id].kind === 'video' && !fs.existsSync(path.join(IMAGES, 'posters', p.id + '.jpg'))) problems.push(p.title + ': no still for its video');
   }
-  for (const s of now.STICKERS || []) if (!fs.existsSync(path.join(ROOT, s.src))) problems.push('A sticker on ' + s.page + ' is missing its image');
+  for (const s of now.STICKERS || []) if (s.kind !== 'text' && !fs.existsSync(path.join(ROOT, s.src))) problems.push('A sticker on ' + s.page + ' is missing its image');
   for (const x of status) { const q = path.join(ROOT, x); if (fs.existsSync(q) && fs.statSync(q).size > 95 * 1048576) problems.push(x + ' is too big for GitHub (100MB limit)'); }
   const bare = now.PROJECTS.filter(p => !p.desc && !p.caption).map(p => p.title);
   if (bare.length) notes.push(bare.length + ' with no description: ' + bare.join(', '));

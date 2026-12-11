@@ -172,7 +172,10 @@
     <div class="pane" id="paneStk" role="tabpanel" aria-labelledby="tabStk" hidden>
       <div class="body">
         <p class="fx-head" style="padding:16px 0 12px">Stickers belong to the page you're on. Drag them anywhere, and pull the orange dot to resize.</p>
-        <button class="btn primary" id="stkAdd" style="width:100%">+ Add sticker</button>
+        <div style="display:flex;gap:8px">
+          <button class="btn primary" id="stkAdd" style="flex:1">+ Add sticker</button>
+          <button class="btn" id="stkText" style="flex:1">+ Add text</button>
+        </div>
         <input type="file" id="stkFile" accept="image/png,image/webp,image/gif" multiple hidden />
         <div class="gal" id="stkList" style="margin-top:14px"></div>
         <div id="stkCtl"></div>
@@ -375,7 +378,8 @@ function syncStickers(){
   if(!fx || !fx.stickers || !state) return;
   fx.stickers.render(JSON.parse(JSON.stringify(state.STICKERS || [])), { edit:true, selected:stkSel,
     onSelect: id => { stkSel = id; showTab('Stk'); drawStickers(); },
-    onChange: (id, patch) => { const s = stk(id); if(!s) return; Object.assign(s, patch); setDirty(true); drawStickers(); } });
+    onChange: (id, patch) => { const s = stk(id); if(!s) return; Object.assign(s, patch); setDirty(true); drawStickers();
+      if('mode' in patch || 'after' in patch) setTimeout(syncStickers); } });
 }
 frame.addEventListener('load', ()=>{ syncStickers(); drawStickers(); });
 function stkKnob(box, s, key, label, lo, hi, by, rest, fmt){
@@ -394,7 +398,7 @@ function drawStickers(){
   if(!state) return;
   state.STICKERS = state.STICKERS || [];
   const fx = frame.contentWindow && frame.contentWindow.siteFeatures, can = !!(fx && fx.stickers);
-  $('#stkAdd').disabled = !can;
+  $('#stkAdd').disabled = $('#stkText').disabled = !can;
   const here = state.STICKERS.filter(s => s.page === pageKey());
   if(stkSel && !here.some(s => s.id === stkSel)) stkSel = null;
   const list = $('#stkList'); list.innerHTML = '';
@@ -406,8 +410,14 @@ function drawStickers(){
   for(const s of here){
     const c = document.createElement('button'); c.type = 'button'; c.className = 'cell'; c.title = 'Select this sticker';
     c.style.cssText = 'background:#2a2930;padding:6px;cursor:pointer;border:2px solid ' + (s.id === stkSel ? 'var(--accent)' : 'transparent');
-    const im = document.createElement('img'); im.src = '/' + s.src; im.alt = 'Sticker'; im.style.objectFit = 'contain';
-    c.append(im);
+    if(s.kind === 'text'){
+      const t = document.createElement('span'); t.textContent = (s.text || 'Text').slice(0, 40);
+      t.style.cssText = 'display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;line-height:1.2;overflow:hidden;text-align:center;border-radius:4px;padding:4px;background:' + (s.bg || 'transparent') + ';color:' + (s.fg || '#ddd');
+      c.append(t);
+    } else {
+      const im = document.createElement('img'); im.src = '/' + s.src; im.alt = 'Sticker'; im.style.objectFit = 'contain';
+      c.append(im);
+    }
     c.onclick = ()=>{
       stkSel = s.id; drawStickers(); syncStickers();
       const w = frame.contentWindow; w.scrollTo({ top: s.y * w.innerWidth / 100 - w.innerHeight / 3, behavior:'smooth' });
@@ -417,7 +427,56 @@ function drawStickers(){
   const box = $('#stkCtl'), s = stk(stkSel); box.innerHTML = '';
   if(!s) return;
   box.style.cssText = 'padding:14px 0';
-  stkKnob(box, s, 'w', 'Size', 2, 80, 0.5, 16, v => v + '%');
+  if(s.kind === 'text'){
+    const ta = document.createElement('textarea'); ta.className = 'sel'; ta.rows = 4; ta.value = s.text || '';
+    ta.style.cssText = 'width:100%;box-sizing:border-box;resize:vertical;font:inherit;margin-bottom:10px';
+    ta.oninput = ()=>{ s.text = ta.value; setDirty(true); syncStickers(); };
+    box.append(ta);
+    stkKnob(box, s, 'fs', 'Text size', 0.5, 8, 0.1, 1.4, v => v.toFixed(1));
+    stkKnob(box, s, 'pad', 'Inset', 0, 6, 0.1, 1.2, v => v.toFixed(1));
+    const colour = (key, label, none) => {
+      const row = document.createElement('label'); row.className = 'ctl';
+      row.innerHTML = '<span></span><input type="color" style="width:48px;height:26px;border:0;background:none;padding:0" /><button type="button" class="btn" style="padding:4px 8px"></button>';
+      row.querySelector('span').textContent = label;
+      const inp = row.querySelector('input'), b = row.querySelector('button');
+      inp.value = s[key] || (key === 'bg' ? '#ffffff' : '#16120f'); b.textContent = s[key] ? none : 'Using default';
+      inp.oninput = ()=>{ s[key] = inp.value; b.textContent = none; setDirty(true); syncStickers(); };
+      b.onclick = ()=>{ s[key] = ''; setDirty(true); syncStickers(); drawStickers(); };
+      box.append(row);
+    };
+    colour('bg', 'Background', 'Clear');
+    colour('fg', 'Text colour', 'Reset');
+    const al = document.createElement('label'); al.className = 'ctl';
+    al.innerHTML = 'Align<select class="sel"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>';
+    const as = al.querySelector('select'); as.value = s.align || 'left';
+    as.onchange = ()=>{ s.align = as.value; setDirty(true); syncStickers(); };
+    box.append(al);
+    const pl = document.createElement('label'); pl.className = 'ctl';
+    pl.innerHTML = 'Placement<select class="sel"><option value="free">Floating, anywhere</option><option value="grid">A tile in the grid</option></select>';
+    const ps = pl.querySelector('select'); ps.value = s.mode === 'grid' ? 'grid' : 'free';
+    ps.onchange = ()=>{ s.mode = ps.value; if(s.mode === 'grid'){ s.after = s.after || ''; s.phones = true; } setDirty(true); syncStickers(); drawStickers(); };
+    box.append(pl);
+    const note = document.createElement('p'); note.className = 'note';
+    note.textContent = 'Drag a text block onto the grid and it snaps in as a tile, pushing the work along. Drag it off the grid to float it again. Corners follow the Corners slider; font follows Body in Type.';
+    box.append(note);
+    if(s.mode === 'grid'){
+      const cl = document.createElement('label'); cl.className = 'ctl';
+      cl.innerHTML = 'Tile width<select class="sel"><option value="1">One column</option><option value="2">Two columns</option></select>';
+      const cs = cl.querySelector('select'); cs.value = String(s.cols || 1);
+      cs.onchange = ()=>{ s.cols = +cs.value; setDirty(true); syncStickers(); };
+      box.append(cl);
+    }
+  }
+  const inGrid = s.kind === 'text' && s.mode === 'grid';
+  if(inGrid){
+    const ph = document.createElement('label'); ph.className = 'fx';
+    ph.innerHTML = '<span><b>Show on phones</b></span><input type="checkbox" role="switch" />';
+    const chk = ph.querySelector('input'); chk.checked = !!s.phones;
+    chk.onchange = ()=>{ s.phones = chk.checked; setDirty(true); syncStickers(); };
+    box.append(ph);
+  }
+  if(!inGrid){
+  stkKnob(box, s, 'w', 'Width', 2, 80, 0.5, 16, v => v + '%');
   stkKnob(box, s, 'rot', 'Rotate', -180, 180, 1, 0, v => v + '°');
   stkKnob(box, s, 'par', 'Parallax', -100, 100, 5, 0, v => v === 0 ? 'None' : v > 0 ? 'Drifts ' + v : 'Lags ' + (-v));
   const lay = document.createElement('label'); lay.className = 'ctl';
@@ -430,7 +489,8 @@ function drawStickers(){
   const chk = ph.querySelector('input'); chk.checked = !!s.phones;
   chk.onchange = ()=>{ s.phones = chk.checked; setDirty(true); syncStickers(); };
   box.append(ph);
-  const del = document.createElement('button'); del.className = 'btn'; del.textContent = 'Remove sticker';
+  }
+  const del =document.createElement('button'); del.className = 'btn'; del.textContent = 'Remove sticker';
   del.style.cssText = 'width:100%;margin-top:14px;color:#ff6a4d;border-color:#4a2a26';
   del.onclick = ()=>{ state.STICKERS = state.STICKERS.filter(x => x.id !== s.id); stkSel = null; setDirty(true); drawStickers(); syncStickers(); };
   box.append(del);
@@ -448,6 +508,13 @@ async function addSticker(file){
   finally{ busy(false); $('#busy').textContent = 'Working…'; }
 }
 $('#stkAdd').addEventListener('click', ()=> $('#stkFile').click());
+$('#stkText').addEventListener('click', ()=>{
+  const w = frame.contentWindow, r = v => Math.round(v * 10) / 10;
+  const s = { id:'t' + Date.now().toString(36), page:pageKey(), kind:'text', text:'Your text here',
+    x:r(36 + Math.random() * 10), y:r((w.scrollY + w.innerHeight * 0.3) / w.innerWidth * 100), w:22, rot:0, par:0, z:'front', phones:false,
+    fs:1.4, pad:1.2, bg:'#ffffff', fg:'', align:'left' };
+  state.STICKERS.push(s); stkSel = s.id; setDirty(true); drawStickers(); syncStickers();
+});
 $('#stkFile').addEventListener('change', async e => { for(const f of [...e.target.files]) await addSticker(f); e.target.value = ''; });
 
 // ── type ──
