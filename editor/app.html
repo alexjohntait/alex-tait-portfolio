@@ -134,6 +134,13 @@
   .toast.show{ opacity:1; transform:none; }
   .toast.err{ border-color:var(--accent); }
   kbd{ background:var(--field); border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-size:11px; font-family:var(--font); }
+  .rt-bar{ display:flex; gap:2px; flex-wrap:wrap; background:#2a2930; border-radius:8px 8px 0 0; padding:4px; }
+  .rt-bar button{ min-width:28px; height:28px; border:0; border-radius:5px; background:none; color:#ddd; cursor:pointer; font:13px/1 inherit; }
+  .rt-bar button:hover{ background:#3a3940; color:#fff; }
+  .rt-ed{ min-height:90px; max-height:260px; overflow:auto; background:#1d1c22; color:#eee; border:1px solid #2a2930; border-top:0;
+    border-radius:0 0 8px 8px; padding:10px; margin-bottom:12px; font-size:13px; line-height:1.45; outline:none; }
+  .rt-ed:focus{ border-color:var(--accent); }
+  .rt-ed h3{ font-size:1.25em; margin:0 0 .3em; } .rt-ed ul,.rt-ed ol{ margin:.3em 0; padding-left:1.3em; } .rt-ed a{ color:#8ab4ff; }
 </style>
 </head>
 <body>
@@ -428,10 +435,33 @@ function drawStickers(){
   if(!s) return;
   box.style.cssText = 'padding:14px 0';
   if(s.kind === 'text'){
-    const ta = document.createElement('textarea'); ta.className = 'sel'; ta.rows = 4; ta.value = s.text || '';
-    ta.style.cssText = 'width:100%;box-sizing:border-box;resize:vertical;font:inherit;margin-bottom:10px';
-    ta.oninput = ()=>{ s.text = ta.value; setDirty(true); syncStickers(); };
-    box.append(ta);
+    // rich text: a small Framer-style toolbar over an editable box
+    const bar = document.createElement('div'); bar.className = 'rt-bar';
+    const ed = document.createElement('div'); ed.className = 'rt-ed'; ed.contentEditable = 'true'; ed.spellcheck = true;
+    ed.innerHTML = s.html || (s.text || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\n/g, '<br>');
+    const push = ()=>{ s.html = ed.innerHTML; s.text = ed.innerText; setDirty(true); syncStickers(); };
+    const tools = [
+      ['<b>B</b>', 'Bold (Ctrl+B)', ()=> document.execCommand('bold')],
+      ['<i>I</i>', 'Italic (Ctrl+I)', ()=> document.execCommand('italic')],
+      ['<u>U</u>', 'Underline (Ctrl+U)', ()=> document.execCommand('underline')],
+      ['<s>S</s>', 'Strikethrough', ()=> document.execCommand('strikeThrough')],
+      ['H', 'Heading', ()=>{ const b = document.queryCommandValue('formatBlock').toLowerCase(); document.execCommand('formatBlock', false, b === 'h3' ? 'div' : 'h3'); }],
+      ['•', 'Bulleted list', ()=> document.execCommand('insertUnorderedList')],
+      ['1.', 'Numbered list', ()=> document.execCommand('insertOrderedList')],
+      ['🔗', 'Link', ()=>{ const u = prompt('Link to (https://… or mailto:…)'); if(u && /^(https?:|mailto:|\/)/i.test(u.trim())) document.execCommand('createLink', false, u.trim()); }],
+      ['⌫', 'Clear formatting', ()=>{ document.execCommand('removeFormat'); document.execCommand('unlink'); }],
+    ];
+    for(const [label, title, fn] of tools){
+      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = label; b.title = title;
+      b.addEventListener('mousedown', e => e.preventDefault());   // keep the selection
+      b.addEventListener('click', ()=>{ ed.focus(); fn(); push(); });
+      bar.append(b);
+    }
+    ed.addEventListener('input', push);
+    ed.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
+    box.append(bar, ed);
+    stkKnob(box, s, 'tcols', 'Columns', 1, 4, 1, 1, v => v === 1 ? 'One' : String(v));
+    stkKnob(box, s, 'tgap', 'Column gap', 0, 6, 0.1, 2, v => v.toFixed(1));
     stkKnob(box, s, 'fs', 'Text size', 0.5, 8, 0.1, 1.4, v => v.toFixed(1));
     stkKnob(box, s, 'pad', 'Inset', 0, 6, 0.1, 1.2, v => v.toFixed(1));
     const colour = (key, label, none) => {

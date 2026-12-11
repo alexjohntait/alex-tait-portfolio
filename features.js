@@ -1,7 +1,7 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
 window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100};
-window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":1.2,"bg":"#f2f2f2","fg":"#ff0000","align":"left","mode":"grid","after":"dark-zone","cols":2}];
+window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":5,"bg":"#f2f2f2","fg":"#ff0000","align":"left","html":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","tcols":1,"tgap":1.3,"mode":"grid","after":"dark-zone","cols":2},{"id":"smxjn73jz","page":"index","x":49.7,"y":54,"w":16,"rot":0,"par":0,"z":"front","phones":false,"src":"images/sticker-smxjn73js.gif"}];
 
 (() => {
   const LIST = [
@@ -309,6 +309,12 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     .fx-tcard.edit:hover { outline: 1px dashed rgba(255, 74, 29, .6); outline-offset: 4px; }
     .fx-tcard.sel { outline: 2px dashed #ff4a1d; outline-offset: 4px; }
     .fx-tcard.lift { opacity: .35; }
+    .fx-stk.txt.fx-rich, .fx-tcard .fx-tbox.fx-rich { white-space: normal; }
+    .fx-rich p, .fx-rich div { margin: 0; }
+    .fx-rich h2, .fx-rich h3 { font-size: 1.45em; line-height: 1.15; margin: 0 0 .35em; break-after: avoid; }
+    .fx-rich ul, .fx-rich ol { margin: .3em 0; padding-left: 1.2em; }
+    .fx-rich li { break-inside: avoid; }
+    .fx-rich a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
     .fx-snap { outline: 2px dashed #1a73e8 !important; outline-offset: 4px; }
     .fx-stk img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
     @media (max-width: 620px) { .fx-stk:not(.phones) { display: none; } }
@@ -346,6 +352,29 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
   /* ── snapping text into the grid ──
      A text block "in the grid" is a tile of its own, placed after a named
      project (or another text block), so the masonry flows around it. */
+  /* the text itself: formatted HTML from Studio, cleaned again here so only
+     simple formatting tags (and safe links) can ever reach the page */
+  const RICH_OK = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'BR', 'P', 'DIV', 'UL', 'OL', 'LI', 'H2', 'H3', 'A', 'BLOCKQUOTE']);
+  function richify(el, s) {
+    if (s.html) {
+      const src = new DOMParser().parseFromString('<body>' + s.html + '</body>', 'text/html').body;
+      const walk = (from, to) => {
+        for (const n of [...from.childNodes]) {
+          if (n.nodeType === 3) { to.appendChild(document.createTextNode(n.nodeValue)); continue; }
+          if (n.nodeType !== 1 || /^(SCRIPT|STYLE|IFRAME|OBJECT|TEMPLATE)$/.test(n.tagName)) continue;
+          if (!RICH_OK.has(n.tagName)) { walk(n, to); continue; }
+          const c = document.createElement(n.tagName);
+          const h = n.tagName === 'A' && n.getAttribute('href');
+          if (h && /^(https?:|mailto:|\/)/i.test(h.trim())) { c.setAttribute('href', h.trim()); if (/^https?:/i.test(h.trim())) { c.target = '_blank'; c.rel = 'noopener'; } }
+          walk(n, c); to.appendChild(c);
+        }
+      };
+      el.textContent = ''; walk(src, el); el.classList.add('fx-rich');
+    } else el.textContent = s.text || '';
+    const n = Math.round(s.tcols || 1);
+    el.style.columnCount = n > 1 ? n : '';
+    el.style.columnGap = n > 1 ? (s.tgap ?? 2) + 'vw' : '';
+  }
   const theGrid = () => document.getElementById('grid');
   const keyOf = el => el.dataset.id || (el.dataset.tid ? 't:' + el.dataset.tid : null);
   function snapTarget(x, y, self) {
@@ -411,7 +440,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     const b = document.createElement('div'); b.className = 'fx-tbox';
     b.style.cssText = 'padding:' + (s.pad ?? 1.2) + 'vw;background:' + (s.bg || 'transparent') + ';color:' + (s.fg || 'inherit') +
       ';font-size:' + (s.fs ?? 1.4) + 'vw;text-align:' + (s.align || 'left');
-    b.textContent = s.text || '';
+    richify(b, s); if (stkOpt.edit) d.addEventListener('click', e => e.preventDefault());
     d.appendChild(b);
     const a = s.after || '';
     const ref = a && g.querySelector(a.startsWith('t:') ? '[data-tid="' + CSS.escape(a.slice(2)) + '"]' : '.card[data-id="' + CSS.escape(a) + '"]');
@@ -471,7 +500,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
         d.style.color = s.fg || 'inherit';
         d.style.fontSize = (s.fs ?? 1.4) + 'vw';
         d.style.textAlign = s.align || 'left';
-        d.textContent = s.text || '';
+        richify(d, s); if (stkOpt.edit) d.addEventListener('click', e => e.preventDefault());
       } else {
         const img = document.createElement('img'); img.src = '/' + s.src; img.alt = ''; img.draggable = false;
         d.appendChild(img);

@@ -35,6 +35,26 @@ function readStickers() {
   const m = fs.readFileSync(FEATURES, 'utf8').match(STICKERS_RE);
   return m ? JSON.parse(m[1]) : [];
 }
+// formatted text keeps simple formatting tags only; every attribute goes
+// except a safe href on links
+const RICH_TAGS = new Set(['b', 'strong', 'i', 'em', 'u', 's', 'strike', 'br', 'p', 'div', 'ul', 'ol', 'li', 'h2', 'h3', 'a', 'blockquote']);
+function richClean(html) {
+  if (typeof html !== 'string' || !html) return '';
+  return html.slice(0, 12000)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|iframe|object|template)\b[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<(\/?)([a-z0-9]+)\b([^>]*)>/gi, (m, close, tag, attrs) => {
+      tag = tag.toLowerCase();
+      if (!RICH_TAGS.has(tag)) return '';
+      if (close) return '</' + tag + '>';
+      if (tag === 'a') {
+        const h = (attrs.match(/href\s*=\s*"([^"]*)"/i) || attrs.match(/href\s*=\s*'([^']*)'/i) || [])[1];
+        return h && /^(https?:|mailto:|\/)/i.test(h.trim()) ? '<a href="' + h.trim().replace(/[<>"]/g, '') + '">' : '<a>';
+      }
+      return '<' + tag + '>';
+    })
+    .replace(/<(?![a-z\/])/gi, '&lt;');
+}
 // only well-formed stickers, with every number in range
 function writeStickers(list) {
   const n = (v, lo, hi, d) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d;
@@ -48,6 +68,7 @@ function writeStickers(list) {
       const col = v => /^#[0-9a-fA-F]{6}$/.test(v) ? v : '';
       return { ...o, kind: 'text', text: String(s.text || '').slice(0, 2000), fs: n(s.fs, 0.5, 8, 1.4), pad: n(s.pad, 0, 6, 1.2),
         bg: col(s.bg), fg: col(s.fg), align: ['left', 'center', 'right'].includes(s.align) ? s.align : 'left',
+        html: richClean(s.html), tcols: Math.round(n(s.tcols, 1, 4, 1)), tgap: n(s.tgap, 0, 6, 2),
         mode: s.mode === 'grid' ? 'grid' : 'free', after: /^(t:)?[a-z0-9-]{0,80}$/.test(s.after || '') ? s.after || '' : '', cols: s.cols === 2 ? 2 : 1 };
     });
   const js = fs.readFileSync(FEATURES, 'utf8'), line = 'window.SITE_STICKERS = ' + JSON.stringify(out) + ';';
