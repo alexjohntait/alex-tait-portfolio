@@ -434,6 +434,51 @@
     .menu-btn { padding: 0; }
     #ink { display: none; }
   }
+/* INFO_CSS_START */
+  /* ─── Info: a full sheet in the accent, set large ─── */
+  #aboutwrap { padding: 0; background: color-mix(in srgb, var(--ink) 30%, transparent); }
+  #aboutwrap .if-pop { width: 100%; min-height: 100%; border: 0; background: var(--accent); color: #fff; }
+  #aboutwrap .if-body { padding: clamp(28px, 5vw, 96px) var(--gx) clamp(40px, 6vw, 100px); max-width: calc(1240px + 2 * var(--gx)); margin: 0 auto; }
+  #aboutwrap .pop-x { background: #fff; color: var(--accent); border-radius: 50%; top: clamp(16px, 2vw, 32px); right: clamp(16px, 2vw, 32px); width: 48px; height: 48px; }
+  #aboutwrap .pop-x:hover { background: var(--ink); color: #fff; }
+  #aboutwrap a { color: inherit; text-underline-offset: .18em; }
+  #aboutwrap ::selection { background: #fff; color: var(--accent); }
+  #aboutwrap :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .if-avail { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 99px;
+    background: rgba(255,255,255,.16); margin-bottom: clamp(24px, 3vw, 44px); }
+  .if-avail i { width: 9px; height: 9px; border-radius: 50%; background: #9dff8a; box-shadow: 0 0 0 4px rgba(157,255,138,.25); }
+  .if-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(24px, 5vw, 90px); align-items: start; }
+  .if-bio { font-family: var(--sans); font-size: clamp(26px, 3.3vw, 52px); line-height: 1.08; letter-spacing: -0.035em; max-width: 22ch; text-wrap: pretty; }
+  .if-cta { font-size: clamp(16px, 1.3vw, 20px); line-height: 1.45; max-width: 44ch; margin-top: clamp(18px, 2vw, 30px); opacity: .9; }
+  .if-big { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: clamp(22px, 3vw, 44px);
+    font-family: var(--sans); font-weight: 700; font-size: clamp(30px, 4.6vw, 76px); line-height: 1; letter-spacing: -0.04em; }
+  .if-big a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px no-repeat; transition: background-size .35s var(--out); }
+  .if-big a:hover { background-size: 100% 3px; }
+  .if-mail { margin-top: 12px; font-size: 14px; opacity: .75; }
+  .if-portrait { width: clamp(140px, 20vw, 300px); aspect-ratio: 4 / 5; border-radius: var(--r); overflow: hidden; rotate: 3deg; box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+  .if-portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .if-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(20px, 4vw, 64px);
+    margin-top: clamp(48px, 7vw, 110px); padding-top: clamp(24px, 3vw, 40px); border-top: 1px solid rgba(255,255,255,.35); }
+  #aboutwrap h3 { font-size: 13px; font-weight: 500; opacity: .7; margin-bottom: 14px; letter-spacing: 0; }
+  .if-cols ul { list-style: none; }
+  .if-cols li { font-family: var(--sans); font-weight: 700; font-size: clamp(19px, 1.9vw, 30px); line-height: 1.22; letter-spacing: -0.035em; }
+  .if-cols li a { text-decoration: none; } .if-cols li a::after { content: ' ↗'; font-weight: 400; font-size: .6em; vertical-align: .35em; opacity: .7; }
+  .if-cols li a:hover { text-decoration: underline; }
+  .if-cols dl > div { display: grid; grid-template-columns: 7em 1fr; gap: 10px; font-size: 15px; line-height: 1.5; padding: 4px 0; }
+  .if-cols dt { opacity: .7; }
+  .if-sel { margin-top: clamp(48px, 7vw, 110px); }
+  .if-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 28px); }
+  .if-pick { text-decoration: none; font-weight: 500; font-size: 15px; display: grid; gap: 10px; }
+  .if-pick-img { display: block; aspect-ratio: 4 / 3; border-radius: var(--r); overflow: hidden; background: rgba(255,255,255,.15); }
+  .if-pick-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale .5s var(--out); }
+  .if-pick:hover img { scale: 1.04; }
+  @media (max-width: 820px) {
+    .if-top { grid-template-columns: 1fr; } .if-portrait { order: -1; width: 140px; }
+    .if-cols { grid-template-columns: 1fr 1fr; } .if-cols > div:last-child { grid-column: 1 / -1; }
+    .if-picks { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) { .if-cols, .if-picks { grid-template-columns: 1fr; } }
+/* INFO_CSS_END */
 
   .cs { padding: clamp(36px, 5vw, 80px) var(--gx) 0; max-width: calc(1240px + 2 * var(--gx)); margin-inline: auto; }
   /* never shown wider than the file itself, so nothing is blown up past its
@@ -576,7 +621,9 @@
   .cs-lb.in { opacity: 1; }
   .cs-lb img { max-width: 92vw; max-height: 92svh; width: auto; height: auto; border-radius: var(--r); object-fit: contain; }
 
-  .cs-blocks { display: grid; gap: clamp(40px, 6vw, 100px); }
+  .cs-blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(40px, 6vw, 100px) clamp(16px, 2vw, 32px); }
+  .cs-blocks > .cb { grid-column: var(--at, 1) / span var(--w, 3); min-width: 0; }
+  @media (max-width: 760px) { .cs-blocks > .cb { grid-column: 1 / -1; } }
   .cb-eye { font-size: 13px; line-height: 1.4; color: var(--accent); margin: 0 0 14px; }
   .cb-body { font-size: clamp(17px, 1.3vw, 21px); line-height: 1.55; max-width: 62ch; }
   .cb-body.c2, .cb-body.c3 { max-width: none; column-gap: clamp(24px, 4vw, 72px); }
@@ -623,49 +670,35 @@
     <section class="cb cb-images" data-bi="0"><div class="cs-gal g3"><figure class="cs-fig s1" data-file="eco-living-m1.jpg" data-k="0" style="--ar:900 / 900; --f:1.0000"><div class="cs-m"><img src="../images/eco-living-m1.jpg" alt="Eco Living, image 2" width="900" height="900" loading="lazy" decoding="async" /></div></figure></div></section>
   </div>
 
-  <a class="cs-next" href="app-store.html" style="--pb:#68c0ff">
-    <span><span class="cs-next-k">Next project</span><span class="cs-next-t">App Store</span></span>
+  <a class="cs-next" href="tap-on-tap-off.html" style="--pb:#c3afd4">
+    <span><span class="cs-next-k">Next project</span><span class="cs-next-t">Tap on / Tap off</span></span>
   </a>
   <footer class="cs-foot">
-    <a href="alice-in-wonderland.html">← Alice in Wonderland</a>
+    <a href="urban-living.html">← Urban Living</a>
     <a href="../index.html">All work</a>
   </footer>
 </main>
 
 <div class="popwrap" id="aboutwrap" role="dialog" aria-modal="true" aria-label="About Alex Tait">
-  <div class="pop" id="about-pop" style="width:min(720px, 94vw)">
+  <div class="pop if-pop" id="about-pop">
     <button class="pop-x" id="about-x" aria-label="Close">✕</button>
-    <div class="pop-body" style="padding-top:clamp(50px, 7vw, 76px)">
-      <p class="pop-desc" style="margin-bottom:26px">
-        Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions &mdash; I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.
-      </p>
-      <p class="pop-desc" style="margin-bottom:26px">
-        If you would like to work together please reach out via <a href="mailto:alexjohntait@gmail.com" style="color:inherit">email</a> or contact my agency <a href="https://www.thisisjelly.com/uk/talent/alex-tait?splash=true" target="_blank" rel="noopener" style="color:inherit">Jelly</a> to start something fun!
-      </p>
-      <div class="about-cols">
-        <ul>
-          <li>Illustration</li>
-          <li>Motion Design</li>
-          <li>Art Direction</li>
-          <li>Editorial</li>
-        </ul>
-        <ul>
-          <li>Spotify</li>
-          <li>Apple</li>
-          <li>Google</li>
-          <li>Adidas</li>
-          <li>Levi's</li>
-        </ul>
+    <div class="pop-body if-body">
+      
+      <div class="if-top">
+        <div>
+          <p class="if-bio">Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.</p>
+          <p class="if-cta">Want to work together? Get in touch directly, or through my agency, and let’s make something fun.</p>
+          <p class="if-big"><a href="mailto:alexjohntait@gmail.com">Email me ↗</a> <a href="https://www.thisisjelly.com/uk/talent/alex-tait?splash=true" target="_blank" rel="noopener">Jelly ↗</a></p>
+          <p class="if-mail">alexjohntait@gmail.com</p>
+        </div>
+        
       </div>
-      <div class="pop-meta">
-        <b>Instagram</b> <a href="https://instagram.com/alextaitillustration" target="_blank" rel="noopener" style="color:inherit">@alextaitillustration</a><br />
-        <b>Email</b> <a href="mailto:alexjohntait@gmail.com" style="color:inherit">alexjohntait@gmail.com</a><br />
-        <b>Agent</b> <a href="https://www.thisisjelly.com/uk/talent/alex-tait?splash=true" target="_blank" rel="noopener" style="color:inherit">Jelly ↗</a><br />
-        <b>Showreel</b> <a href="../index.html#showreel" id="reel-link" style="color:inherit">Watch the reel &rarr;</a><br />
-        <b>Press</b> <a href="https://www.itsnicethat.com/articles/alex-tait" target="_blank" rel="noopener" style="color:inherit">It&rsquo;s Nice That</a>, <a href="https://lbbonline.com/news/style-guide-alex-tait" target="_blank" rel="noopener" style="color:inherit">LBB</a>, <a href="https://www.outofcommission.news/alex-tait-for-feldwick-co-ooc55/" target="_blank" rel="noopener" style="color:inherit">Out of Commission</a><br />
-        <b>Shop</b> <a href="../shop.html" style="color:inherit">Digital downloads &rarr;</a><br />
-        <b>Location</b> Bath / London
+      <div class="if-cols">
+        <div><h3>What I do</h3><ul><li>Illustration</li><li>Motion Design</li><li>Art Direction</li><li>Editorial</li></ul></div>
+        <div><h3>Clients</h3><ul><li><a href="/work/hiit-workout.html">Spotify</a></li><li><a href="/work/app-store.html">Apple</a></li><li>Google</li><li><a href="/work/yoga-x-oceans.html">Adidas</a></li><li><a href="/work/special-edition-royal-wedding.html">Levi's</a></li></ul></div>
+        <div><h3>Elsewhere</h3><dl><div><dt>Instagram</dt><dd><a href="https://instagram.com/alextaitillustration" target="_blank" rel="noopener">@alextaitillustration</a></dd></div><div><dt>Showreel</dt><dd><a href="../index.html#showreel" id="reel-link">Watch the reel →</a></dd></div><div><dt>Press</dt><dd><a href="https://www.itsnicethat.com/articles/alex-tait" target="_blank" rel="noopener">It’s Nice That</a>, <a href="https://lbbonline.com/news/style-guide-alex-tait" target="_blank" rel="noopener">LBB</a>, <a href="https://www.outofcommission.news/alex-tait-for-feldwick-co-ooc55/" target="_blank" rel="noopener">Out of Commission</a></dd></div><div><dt>Shop</dt><dd><a href="/shop.html">Digital downloads →</a></dd></div><div><dt>Location</dt><dd>Bath / London</dd></div></dl></div>
       </div>
+      <div class="if-sel"><h3>Selected work</h3><div class="if-picks"><a class="if-pick" href="/work/humantold-nyc.html"><span class="if-pick-img"><img src="/images/posters/humantold-nyc.jpg" alt="" loading="lazy" /></span><span>Humantold NYC</span></a><a class="if-pick" href="/work/hiit-workout.html"><span class="if-pick-img"><img src="/images/hiit-workout.jpg" alt="" loading="lazy" /></span><span>HIIT Workout</span></a><a class="if-pick" href="/work/kueski-pay.html"><span class="if-pick-img"><img src="/images/kueski-pay.png" alt="" loading="lazy" /></span><span>Kueski Pay</span></a></div></div>
     </div>
   </div>
 </div>
@@ -728,8 +761,8 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (document.getElementById('aboutwrap').classList.contains('open')) return;
   if (document.querySelector('.cs-lb')) return;   /* a piece is open large: Esc closes that instead */
-  if (e.key === 'ArrowRight') location.href = 'app-store.html';
-  else if (e.key === 'ArrowLeft') location.href = 'alice-in-wonderland.html';
+  if (e.key === 'ArrowRight') location.href = 'tap-on-tap-off.html';
+  else if (e.key === 'ArrowLeft') location.href = 'urban-living.html';
   else if (e.key === 'Escape') location.href = '../index.html';
 });
 

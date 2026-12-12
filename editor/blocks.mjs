@@ -61,6 +61,9 @@ export function merge(blocks, gallery) {
 }
 
 // what the server accepts: known block types, sane values, clean text
+// where a text or quote block sits on the page's 3-column grid: start column and width
+const place = b => { const w = Math.min(3, Math.max(1, Math.round(+b.w) || 3)); const at = Math.min(4 - w, Math.max(1, Math.round(+b.at) || 1)); return w === 3 ? {} : { at, w }; };
+const placeAttr = b => b.w && b.w < 3 ? ` style="--at:${b.at || 1};--w:${b.w}"` : '';
 export function cleanBlocks(all) {
   const out = {};
   if (!all || typeof all !== 'object') return out;
@@ -70,8 +73,8 @@ export function cleanBlocks(all) {
     if (!/^[a-z0-9-]{1,80}$/.test(id) || !Array.isArray(list)) continue;
     out[id] = list.slice(0, 200).map(b => {
       if (!b || !TYPES[b.t]) return null;
-      if (b.t === 'text') return { t: 'text', eyebrow: str(b.eyebrow, 120), html: richClean(b.html), cols: n(b.cols, 1, 3, 1) };
-      if (b.t === 'quote') return { t: 'quote', text: str(b.text, 600) };
+      if (b.t === 'text') return { t: 'text', eyebrow: str(b.eyebrow, 120), html: richClean(b.html), cols: n(b.cols, 1, 3, 1), ...place(b) };
+      if (b.t === 'quote') return { t: 'quote', text: str(b.text, 600), ...place(b) };
       if (b.t === 'space') return { t: 'space', size: n(b.size, 1, 4, 2) };
       return { t: 'images', cols: n(b.cols, 1, 3, 3), items: (Array.isArray(b.items) ? b.items : []).filter(m => m && isFile(m.file)).slice(0, 100).map(m => {
         const o = { file: m.file, kind: m.kind === 'video' ? 'video' : 'image', span: n(m.span, 1, 3, 1) };
@@ -89,7 +92,7 @@ export function cleanBlocks(all) {
 export function render(blocks, ctx) {
   let n = 2;
   return (blocks || []).map((b, i) => {
-    const open = `<section class="cb cb-${b.t}" data-bi="${i}">`;
+    const open = `<section class="cb cb-${b.t}" data-bi="${i}"${placeAttr(b)}>`;
     if (b.t === 'text') {
       return open + (b.eyebrow || ctx.edit ? `<p class="cb-eye" data-k="eyebrow">${esc(b.eyebrow)}</p>` : '') +
         `<div class="cb-body fx-rich c${b.cols || 1}" data-k="html">${b.html || ''}</div></section>`;
@@ -114,7 +117,9 @@ export function render(blocks, ctx) {
 
 // the look of the blocks, written into every project page
 export const CSS = `
-  .cs-blocks { display: grid; gap: clamp(40px, 6vw, 100px); }
+  .cs-blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(40px, 6vw, 100px) clamp(16px, 2vw, 32px); }
+  .cs-blocks > .cb { grid-column: var(--at, 1) / span var(--w, 3); min-width: 0; }
+  @media (max-width: 760px) { .cs-blocks > .cb { grid-column: 1 / -1; } }
   .cb-eye { font-size: 13px; line-height: 1.4; color: var(--accent); margin: 0 0 14px; }
   .cb-body { font-size: clamp(17px, 1.3vw, 21px); line-height: 1.55; max-width: 62ch; }
   .cb-body.c2, .cb-body.c3 { max-width: none; column-gap: clamp(24px, 4vw, 72px); }

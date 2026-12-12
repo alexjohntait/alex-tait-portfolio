@@ -1,7 +1,7 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
-window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100,"magnet":true,"peel":false,"night":true,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"accent":"#ff1f1f","ink":"","paper":"#f7f7f7"};
-window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":5,"bg":"#f2f2f2","fg":"#3300ff","align":"left","html":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","tcols":1,"tgap":1.3,"mode":"grid","after":"dark-zone","cols":2},{"id":"smxjn73jz","page":"index","x":51.5,"y":53.9,"w":16,"rot":0,"par":0,"z":"front","phones":false,"src":"images/sticker-smxjn73js.gif"}];
+window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":60,"cols":1,"zoom":103,"logo":100,"magnet":true,"peel":false,"night":false,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"filters":true,"drift":0,"accent":"#ff1f1f","ink":"","paper":"#f7f7f7"};
+window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":1.5,"bg":"#f2f2f2","fg":"#3300ff","align":"left","html":"<div data-at=\"1\" data-w=\"2\">Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of <b>Netflix, Apple, Google</b> and <b>Adidas</b> to bring campaigns a human touch.</div>","tcols":3,"tgap":1.5,"mode":"grid","after":"offline-dating","cols":2},{"id":"smxjn73jz","page":"index","x":46.2,"y":68.1,"w":16,"rot":0,"par":0,"z":"front","phones":false,"pin":"t:tmxjhju13","px":0.699,"py":0,"pw":0.275,"src":"images/sticker-smxjn73js.gif"}];
 
 (() => {
   const LIST = [
@@ -29,6 +29,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     ['confetti', 'Email confetti', 'Confetti when someone clicks your email address.'],
     ['secret', 'Secret code',     'Type “alex” anywhere for a surprise.'],
     ['rough',  'Hand-drawn frames', 'A wobbly pen line around each piece of work.'],
+    ['filters', 'Filters',        'A row of categories above the grid, to show just one kind of work.'],
   ];
   /* the site's own colours; empty means as designed */
   const COLOURWAYS = [
@@ -43,6 +44,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     ['cols',   'Columns', 1, 6, 1, 1, ''],       /* 1 = leave it to the screen size */
     ['zoom',   'Hover zoom', 100, 140, 1, 103, '%'],
     ['logo',   'Logo size', 40, 220, 5, 100, '%'],
+    ['drift',  'Grid parallax', 0, 100, 5, 0, '%'],   /* 0 = off */
   ];
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const HOVER = matchMedia('(hover: hover)').matches;
@@ -313,10 +315,10 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
       if (r.bottom < 0 || r.top > innerHeight) continue;
       const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), reach = Math.max(r.width, 260);
       const k = d < reach ? (1 - d / reach) * 14 / Math.max(d, 1) : 0;
-      c.style.translate = k ? (dx * k).toFixed(1) + 'px ' + (dy * k).toFixed(1) + 'px' : '';
+      c.style.setProperty('--mx', k ? (dx * k).toFixed(1) + 'px' : '0px'); c.style.setProperty('--my', k ? (dy * k).toFixed(1) + 'px' : '0px');
     }
   }, { passive: true });
-  const unMagnet = () => document.querySelectorAll('.grid > .card').forEach(c => c.style.translate = '');
+  const unMagnet = () => document.querySelectorAll('.grid > .card').forEach(c => { c.style.removeProperty('--mx'); c.style.removeProperty('--my'); });
 
   /* ── day and night ── */
   function setNight() { const h = new Date().getHours(); root.classList.toggle('fx-dark', flags.night && (h >= 19 || h < 7)); }
@@ -429,12 +431,85 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
   });
 
+  /* ── grid parallax: each column drifts at its own speed as the page scrolls ──
+     The middle of the grid holds still; the outer columns move a little
+     against it. Magnetic tiles and this share one translate. */
+  const g3 = document.createElement('style');
+  g3.textContent = `
+    .grid > .card { translate: var(--mx, 0px) calc(var(--my, 0px) + var(--dy, 0px)); }
+    .fx-filterbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 clamp(18px, 2vw, 30px); }   /* the grid's own container already holds the margin */
+    .fx-filterbar button { border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent); background: none; color: var(--ink);
+      font: 500 14px/1 var(--sans, system-ui); padding: 9px 15px; border-radius: 99px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+    .fx-filterbar button:hover { border-color: var(--ink); }
+    @media (max-width: 620px) {
+      .fx-filterbar { flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+      .fx-filterbar::-webkit-scrollbar { display: none; }
+      .fx-filterbar button { flex: 0 0 auto; font-size: 12.5px; padding: 7px 11px; }
+    }
+    .fx-filterbar button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .grid > .card.fx-out { display: none !important; }
+  `;
+  document.head.appendChild(g3);
+  let colsAt = null, pTick = 0;
+  function columns() {
+    const cards = [...document.querySelectorAll('.grid > .card')].filter(c => c.offsetParent);
+    const lefts = [...new Set(cards.map(c => Math.round(c.offsetLeft / 10)))].sort((a, b) => a - b);
+    colsAt = { cards, lefts };
+  }
+  function drift() {
+    pTick = 0;
+    const amt = flags.drift || 0;
+    if (!amt || REDUCED || innerWidth <= 620) { document.querySelectorAll('.grid > .card').forEach(c => c.style.removeProperty('--dy')); return; }
+    if (!colsAt) columns();
+    const n = colsAt.lefts.length, mid = (n - 1) / 2 || 1;
+    for (const c of colsAt.cards) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > innerHeight + 200) continue;
+      const i = colsAt.lefts.indexOf(Math.round(c.offsetLeft / 10)), f = n > 1 ? (i - (n - 1) / 2) / mid : 0;
+      const prog = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+      c.style.setProperty('--dy', (-f * prog * amt * 0.6).toFixed(1) + 'px');
+    }
+  }
+  addEventListener('scroll', () => { if (!pTick) pTick = requestAnimationFrame(drift); }, { passive: true });
+  addEventListener('resize', () => { colsAt = null; setTimeout(drift, 200); });
+
+  /* ── filters: one row of categories above the grid ── */
+  let bar = null;
+  const CAT_NAMES = { advertising: 'Advertising', animation: 'Animation', editorial: 'Editorial', illustration: 'Illustration', branding: 'Branding', packaging: 'Packaging', motion: 'Motion' };
+  function setFilters(on) {
+    const grid = document.getElementById('grid');
+    if (!on || !grid) { if (bar) { bar.remove(); bar = null; } document.querySelectorAll('.fx-out').forEach(c => c.classList.remove('fx-out')); return; }
+    if (bar) return;
+    const cards = [...grid.querySelectorAll('.card[data-id]')];
+    const count = {};
+    for (const c of cards) for (const k of String(c.dataset.cats || '').split(',').map(s => s.trim()).filter(s => s && s !== 'personal')) count[k] = (count[k] || 0) + 1;
+    const cats = Object.keys(count).filter(k => count[k] >= 2).sort((a, b) => count[b] - count[a]);
+    if (cats.length < 2) return;
+    bar = document.createElement('div'); bar.className = 'fx-filterbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Show only');
+    const pick = k => {
+      for (const b of bar.children) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+      for (const c of grid.querySelectorAll(':scope > .card')) {
+        const own = String(c.dataset.cats || '').split(',').map(s => s.trim());
+        c.classList.toggle('fx-out', !!k && (!c.dataset.id || !own.includes(k)));
+      }
+      colsAt = null; dispatchEvent(new Event('resize'));
+    };
+    for (const k of ['', ...cats]) {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k;
+      b.textContent = k ? (CAT_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1)) : 'All';
+      b.setAttribute('aria-pressed', String(!k)); b.onclick = () => pick(k);
+      bar.appendChild(b);
+    }
+    grid.before(bar);
+  }
+
   function apply(next) {
     flags = {};
     LIST.forEach(([k]) => { flags[k] = !!next[k]; root.classList.toggle('fx-' + k, flags[k]); });
     if (!flags.magnet) unMagnet();
     setNight();
     setDoodle(flags.doodle);
+    setFilters(flags.filters);
     applyColours(next);
     if (!flags.tilt) level();
     setBoil(flags.wobble);
@@ -442,6 +517,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     setShuffle(flags.shuffle);
     if (!flags.takeover) tint(null);
     applySliders(next);
+    colsAt = null; drift();
   }
   apply(window.SITE_FEATURES);
 
@@ -518,13 +594,21 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
           const c = document.createElement(n.tagName);
           const h = n.tagName === 'A' && n.getAttribute('href');
           if (h && /^(https?:|mailto:|\/)/i.test(h.trim())) { c.setAttribute('href', h.trim()); if (/^https?:/i.test(h.trim())) { c.target = '_blank'; c.rel = 'noopener'; } }
+          const at = n.getAttribute('data-at'), w = n.getAttribute('data-w');
+          if (/^[1-4]$/.test(at || '') && /^[1-4]$/.test(w || '')) { c.dataset.at = at; c.dataset.w = w; }
           walk(n, c); to.appendChild(c);
         }
       };
       el.textContent = ''; walk(src, el); el.classList.add('fx-rich');
     } else el.textContent = s.text || '';
     const n = Math.round(s.tcols || 1);
-    el.style.columnCount = n > 1 ? n : '';
+    // a paragraph placed on columns turns the box into a grid: placed ones sit where they're put, the rest run full width
+    const placed = n > 1 && el.querySelector(':scope > [data-w]');
+    el.style.display = placed ? 'grid' : '';
+    el.style.gridTemplateColumns = placed ? 'repeat(' + n + ', minmax(0, 1fr))' : '';
+    el.style.alignContent = placed ? 'start' : '';
+    if (placed) for (const c of el.children) { const w = Math.min(n, +c.dataset.w || n), at = Math.min(n - w + 1, +c.dataset.at || 1); c.style.gridColumn = c.dataset.w ? at + ' / span ' + w : '1 / -1'; }
+    el.style.columnCount = n > 1 && !placed ? n : '';
     el.style.columnGap = n > 1 ? (s.tgap ?? 2) + 'vw' : '';
   }
   const theGrid = () => document.getElementById('grid');
@@ -607,6 +691,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
       e.preventDefault(); e.stopPropagation();
       if (!d.classList.contains('sel')) { select(d); stkOpt.onSelect && stkOpt.onSelect(s.id); }
       const sizing = e.target.classList.contains('fx-stk-h'), x0 = e.clientX, y0 = e.clientY, start = { x: s.x, y: s.y, w: s.w }, vw = innerWidth / 100;
+      if (s.pin) { const r0 = d.getBoundingClientRect(); s.x = (r0.left + scrollX) / vw; s.y = (r0.top + scrollY) / vw; s.w = r0.width / vw; start.x = s.x; start.y = s.y; start.w = s.w; d.dataset.drag = '1'; }
       dragging = true; parallax(); d.setPointerCapture(e.pointerId);
       const move = ev => {
         const dx = (ev.clientX - x0) / vw, dy = (ev.clientY - y0) / vw;
@@ -626,14 +711,52 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
           d.style.pointerEvents = '';
           if (t && a !== null) { stkOpt.onChange && stkOpt.onChange(s.id, { mode: 'grid', after: a, phones: true }); return; }
         }
-        if (s.x !== start.x || s.y !== start.y || s.w !== start.w) stkOpt.onChange && stkOpt.onChange(s.id, { x: r(s.x), y: r(s.y), w: r(s.w) });
+        if (s.pin) { delete d.dataset.drag; const p = pinFor(s.id); if (p) { Object.assign(s, p); d.dataset.pin = p.pin; stkOpt.onChange && stkOpt.onChange(s.id, p); placePinned(); return; } }
+        if (s.x !== start.x || s.y !== start.y || s.w !== start.w) stkOpt.onChange && stkOpt.onChange(s.id, { x: r(s.x), y: r(s.y), w: r(s.w), pin: '' });
       };
       d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
     });
   }
 
-  function renderStickers(list, opt) {
-    stickers = Array.isArray(list) ? list : []; stkOpt = opt || {};
+  /* ── pinned stickers: held to a tile, in fractions of its width, so they
+     ride along and scale with it whatever the window size ── */
+  const anchorOf = key => key && theGrid() && [...theGrid().querySelectorAll(':scope > .card, :scope > .fx-tcard')].find(c => keyOf(c) === key);
+  function placePinned() {
+    for (const d of document.querySelectorAll('.fx-stk[data-pin]')) {
+      if (d.dataset.drag) continue;
+      const s = stickers.find(x => x.id === d.dataset.id), a = s && anchorOf(s.pin);
+      if (!a || !a.offsetParent) { d.style.display = 'none'; continue; }
+      const r = a.getBoundingClientRect(), W = r.width;
+      d.style.display = '';
+      d.style.left = (r.left + scrollX + s.px * W) + 'px';
+      d.style.top = (r.top + scrollY + s.py * W) + 'px';
+      d.style.width = (s.pw * W) + 'px';
+    }
+  }
+  let pinT = 0; const pinSoon = () => { clearTimeout(pinT); pinT = setTimeout(placePinned, 60); };
+  addEventListener('resize', pinSoon); addEventListener('load', placePinned);
+  const watchGrid = () => { const g = theGrid(); if (!g) return; new MutationObserver(pinSoon).observe(g, { childList: true, attributes: true, subtree: true, attributeFilter: ['class', 'style'] }); if (window.ResizeObserver) new ResizeObserver(pinSoon).observe(g); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchGrid); else watchGrid();
+  // the tile under a sticker's centre, and where the sticker sits on it
+  function pinFor(id) {
+    const d = document.querySelector('.fx-stk[data-id="' + id + '"]'); if (!d) return null;
+    const r = d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // works off-screen too: the tile whose box holds the sticker's centre, else the nearest
+    let t = null, best = Infinity;
+    for (const c of (theGrid() ? theGrid().children : [])) { if (!keyOf(c) || !c.offsetParent) continue; const q = c.getBoundingClientRect(); const dx = Math.max(q.left - cx, 0, cx - q.right), dy = Math.max(q.top - cy, 0, cy - q.bottom), dd = dx * dx + dy * dy; if (dd < best) { best = dd; t = c; } }
+    if (best > 200 * 200) t = null;
+    const key = t && keyOf(t); if (!key) return null;
+    const a = t.getBoundingClientRect(), W = a.width, f = v => Math.round(v * 1000) / 1000;
+    return { pin: key, px: f((r.left - a.left) / W), py: f((r.top - a.top) / W), pw: f(r.width / W) };
+  }
+  // back to a free position, in vw, exactly where it is now
+  function unpinFor(id) {
+    const d = document.querySelector('.fx-stk[data-id="' + id + '"]'); if (!d) return null;
+    const r = d.getBoundingClientRect(), vw = innerWidth / 100, f = v => Math.round(v * 10) / 10;
+    return { pin: '', x: f((r.left + scrollX) / vw), y: f((r.top + scrollY) / vw), w: f(r.width / vw) };
+  }
+
+  function renderStickers(list, opt) {    stickers = Array.isArray(list) ? list : []; stkOpt = opt || {};
     document.querySelectorAll('.fx-stk, .fx-tcard').forEach(d => d.remove());
     if (spanObs) spanObs.disconnect();
     const here = pageKey();
@@ -644,6 +767,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
       d.className = 'fx-stk' + (s.z === 'back' ? ' back' : '') + (s.phones ? ' phones' : '') + (stkOpt.edit ? ' edit' : '');
       d.dataset.id = s.id; d.setAttribute('aria-hidden', 'true');
       d.style.cssText = 'left:' + s.x + 'vw;top:' + s.y + 'vw;width:' + s.w + 'vw;rotate:' + (s.rot || 0) + 'deg';
+      if (s.pin) d.dataset.pin = s.pin;
       if (s.kind === 'text') {
         // a text block: real text for visitors and search engines, so not aria-hidden
         d.removeAttribute('aria-hidden'); d.classList.add('txt');
@@ -657,12 +781,12 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
         const img = document.createElement('img'); img.src = '/' + s.src; img.alt = ''; img.draggable = false;
         d.appendChild(img);
       }
-      document.body.appendChild(d);
+      document.body.appendChild(d); if (s.pin) placePinned();
       if (stkOpt.edit) { grab(d, s); if (stkOpt.selected === s.id) select(d); }
     }
     parallax();
   }
   renderStickers(window.SITE_STICKERS);
 
-  window.siteFeatures = { list: LIST, sliders: SLIDERS, colours: COLOURWAYS, apply, stickers: { render: renderStickers, page: pageKey }, get: () => ({ ...flags }) };
+  window.siteFeatures = { list: LIST, sliders: SLIDERS, colours: COLOURWAYS, apply, stickers: { render: renderStickers, page: pageKey, pinFor, unpinFor }, get: () => ({ ...flags }) };
 })();

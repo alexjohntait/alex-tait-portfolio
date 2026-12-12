@@ -105,7 +105,7 @@
   .f{ margin-bottom:12px; }
   .f:last-child{ margin-bottom:0; }
   .f label{ display:block; font-size:11px; color:var(--dim); margin-bottom:5px; font-weight:600; }
-  .f input[type=text], .f input[type=number], .f textarea{ width:100%; background:var(--field); border:1px solid var(--line);
+  .f input[type=text], .f input[type=email], .f input[type=url], .f input[type=number], .f textarea{ width:100%; background:var(--field); border:1px solid var(--line);
     color:var(--ink); font:inherit; font-size:13px; padding:9px 11px; border-radius:8px; resize:vertical; }
   .f input:focus, .f textarea:focus{ outline:none; border-color:var(--accent); }
   .f textarea{ min-height:76px; line-height:1.5; }
@@ -141,6 +141,9 @@
     border-radius:0 0 8px 8px; padding:10px; margin-bottom:12px; font-size:13px; line-height:1.45; outline:none; }
   .rt-ed:focus{ border-color:var(--accent); }
   .rt-ed h3{ font-size:1.25em; margin:0 0 .3em; } .rt-ed ul,.rt-ed ol{ margin:.3em 0; padding-left:1.3em; } .rt-ed a{ color:#8ab4ff; }
+  .rt-sep{ display:inline-block; width:1px; height:16px; background:var(--line); margin:0 4px; vertical-align:middle; }
+  .rt-ed > [data-w]{ border-left:2px solid #ff4a1d; padding-left:6px; }
+  .rt-ed > [data-w]::before{ content:'col ' attr(data-at) ', ' attr(data-w) ' wide'; display:block; font-size:10px; color:#ff7a55; }
 </style>
 </head>
 <body>
@@ -175,6 +178,37 @@
       <button role="tab" id="tabFx" aria-controls="paneFx" aria-selected="false">Features</button>
       <button role="tab" id="tabType" aria-controls="paneType" aria-selected="false">Type</button>
       <button role="tab" id="tabStk" aria-controls="paneStk" aria-selected="false">Stickers</button>
+      <button role="tab" id="tabInfo" aria-controls="paneInfo" aria-selected="false">Info</button>
+    </div>
+    <div class="pane" id="paneInfo" role="tabpanel" aria-labelledby="tabInfo" hidden>
+      <div class="body" id="infoForm">
+        <p class="fx-head" style="padding:16px 0 12px">The Info panel, on every page. It opens on the left as you edit.</p>
+        <div class="group">
+          <div class="f"><label>Availability (optional, shows a green dot)</label><input type="text" data-i="available" placeholder="Available for commissions from March" /></div>
+          <div class="f"><label>About you</label><textarea data-i="bio" rows="5"></textarea></div>
+          <div class="f"><label>Invitation to get in touch</label><textarea data-i="cta" rows="3"></textarea></div>
+          <div class="f"><label>Email</label><input type="email" data-i="email" /></div>
+          <div class="f"><label>Agent name</label><input type="text" data-i="agentName" /></div>
+          <div class="f"><label>Agent link</label><input type="url" data-i="agentUrl" /></div>
+        </div>
+        <div class="group">
+          <label class="lead">Portrait (optional)</label>
+          <div id="infoPortrait" style="display:flex;gap:8px;align-items:center"></div>
+          <input type="file" id="infoPortraitFile" accept="image/*" hidden />
+        </div>
+        <div class="group">
+          <div class="f"><label>What I do (one per line)</label><textarea data-i="disciplines" data-list rows="4"></textarea></div>
+          <div class="f"><label>Clients (one per line; linked to their project automatically when the client matches)</label><textarea data-i="clients" data-list rows="5"></textarea></div>
+          <p class="note" id="infoClientNote"></p>
+        </div>
+        <div class="group">
+          <label class="lead">Selected work</label>
+          <div id="infoSelected" style="display:grid;gap:6px"></div>
+        </div>
+        <div class="group">
+          <div class="f"><label>Elsewhere (one per line: Label | Text | Link)</label><textarea data-i="links" data-rows rows="7" style="font-family:ui-monospace,monospace;font-size:12px"></textarea></div>
+        </div>
+      </div>
     </div>
     <div class="pane" id="paneStk" role="tabpanel" aria-labelledby="tabStk" hidden>
       <div class="body">
@@ -301,10 +335,10 @@ function step(from, to){
   const rev = state.rev;   /* what is on disk does not move with undo */
   to.push(lastSnap); state = JSON.parse(from.pop()); state.rev = rev; lastSnap = JSON.stringify(state); lastAt = 0;
   byId = {}; state.PROJECTS.forEach(p => byId[p.id] = p);
-  const tab = ['Edit','Fx','Type','Stk'].find(t => !$('#pane'+t).hidden);
+  const tab = ['Edit','Fx','Type','Stk','Info'].find(t => !$('#pane'+t).hidden);
   if(byId[selId]) select(selId); else { selId = null; $('#editor').hidden = true; $('#emptyState').hidden = false; }
   showTab(tab);
-  $('#fxList').innerHTML = ''; syncFeatures(); drawType(); applyType(); syncTiles(); syncStickers(); drawStickers(); pushBlocks();
+  $('#fxList').innerHTML = ''; syncFeatures(); drawType(); applyType(); syncTiles(); syncStickers(); drawStickers(); pushBlocks(); drawInfo(); previewInfo(false);
   setDirty(true); undoButtons();
 }
 function syncTiles(){ frame.contentWindow.postMessage({ studio:true, type:'sync', tiles: state.PROJECTS.map(p => ({ id:p.id, title:p.title, meta:meta(p), bg:p.bg, imgSrc:heroSrc(p) })) }, '*'); }
@@ -383,12 +417,13 @@ function select(id){
 
 // ── features ──
 function showTab(name){
-  for(const t of ['Edit','Fx','Type','Stk']){ $('#tab'+t).setAttribute('aria-selected', String(t===name)); $('#pane'+t).hidden = t!==name; }
+  for(const t of ['Edit','Fx','Type','Stk','Info']){ $('#tab'+t).setAttribute('aria-selected', String(t===name)); $('#pane'+t).hidden = t!==name; }
 }
 $('#tabEdit').addEventListener('click', ()=> showTab('Edit'));
 $('#tabFx').addEventListener('click', ()=> showTab('Fx'));
 $('#tabType').addEventListener('click', ()=> showTab('Type'));
 $('#tabStk').addEventListener('click', ()=> showTab('Stk'));
+$('#tabInfo').addEventListener('click', ()=>{ showTab('Info'); drawInfo(); previewInfo(true); });
 
 // ── stickers ──
 let stkSel = null;
@@ -399,7 +434,7 @@ function syncStickers(){
   if(!fx || !fx.stickers || !state) return;
   fx.stickers.render(JSON.parse(JSON.stringify(state.STICKERS || [])), { edit:true, selected:stkSel,
     onSelect: id => { stkSel = id; showTab('Stk'); drawStickers(); },
-    onChange: (id, patch) => { const s = stk(id); if(!s) return; Object.assign(s, patch); setDirty(true); drawStickers();
+    onChange: (id, patch) => { const s = stk(id); if(!s) return; Object.assign(s, patch); if('pin' in patch && !patch.pin){ delete s.pin; delete s.px; delete s.py; delete s.pw; } setDirty(true); drawStickers();
       if('mode' in patch || 'after' in patch) setTimeout(syncStickers); } });
 }
 frame.addEventListener('load', ()=>{
@@ -464,13 +499,36 @@ function drawStickers(){
       ['<i>I</i>', 'Italic (Ctrl+I)', ()=> document.execCommand('italic')],
       ['<u>U</u>', 'Underline (Ctrl+U)', ()=> document.execCommand('underline')],
       ['<s>S</s>', 'Strikethrough', ()=> document.execCommand('strikeThrough')],
-      ['H', 'Heading', ()=>{ const b = document.queryCommandValue('formatBlock').toLowerCase(); document.execCommand('formatBlock', false, b === 'h3' ? 'div' : 'h3'); }],
+      ['H', 'Heading (click again for larger)', ()=>{ const b = document.queryCommandValue('formatBlock').toLowerCase(); document.execCommand('formatBlock', false, b === 'h3' ? 'h2' : b === 'h2' ? 'div' : 'h3'); }],
       ['•', 'Bulleted list', ()=> document.execCommand('insertUnorderedList')],
       ['1.', 'Numbered list', ()=> document.execCommand('insertOrderedList')],
       ['🔗', 'Link', ()=>{ const u = prompt('Link to (https://… or mailto:…)'); if(u && /^(https?:|mailto:|\/)/i.test(u.trim())) document.execCommand('createLink', false, u.trim()); }],
       ['⌫', 'Clear formatting', ()=>{ document.execCommand('removeFormat'); document.execCommand('unlink'); }],
     ];
+    // place the paragraph the cursor is in on the box's columns
+    const para = ()=>{
+      let n = getSelection().anchorNode; if(!n || !ed.contains(n)) return null;
+      while(n.parentNode && n.parentNode !== ed) n = n.parentNode;
+      if(n.nodeType !== 1 || n === ed){ document.execCommand('formatBlock', false, 'div'); return para(); }
+      return n;
+    };
+    const place = (dw, dat, full)=>{
+      const p = para(); if(!p) return;
+      if(Math.round(s.tcols || 1) < 2){ s.tcols = 3; }
+      const n = Math.round(s.tcols);
+      if(full){ delete p.dataset.w; delete p.dataset.at; return; }
+      let w = +p.dataset.w || n, at = +p.dataset.at || 1;
+      w = Math.max(1, Math.min(n, w + dw)); at = Math.max(1, Math.min(n - w + 1, at + dat));
+      if(w === n){ delete p.dataset.w; delete p.dataset.at; } else { p.dataset.w = w; p.dataset.at = at; }
+    };
+    tools.push(['│', '', null],
+      ['⇠', 'Move this paragraph left a column', ()=> place(0, -1)],
+      ['⇢', 'Move this paragraph right a column', ()=> place(0, 1)],
+      ['−', 'Make this paragraph a column narrower', ()=> place(-1, 0)],
+      ['+', 'Make this paragraph a column wider', ()=> place(1, 0)],
+      ['⟷', 'This paragraph full width again', ()=> place(0, 0, true)]);
     for(const [label, title, fn] of tools){
+      if(!fn){ const i = document.createElement('i'); i.className = 'rt-sep'; bar.append(i); continue; }
       const b = document.createElement('button'); b.type = 'button'; b.innerHTML = label; b.title = title;
       b.addEventListener('mousedown', e => e.preventDefault());   // keep the selection
       b.addEventListener('click', ()=>{ ed.focus(); fn(); push(); });
@@ -538,6 +596,19 @@ function drawStickers(){
   const chk = ph.querySelector('input'); chk.checked = !!s.phones;
   chk.onchange = ()=>{ s.phones = chk.checked; setDirty(true); syncStickers(); };
   box.append(ph);
+  }
+  if(s.mode !== 'grid'){
+    const pn = document.createElement('label'); pn.className = 'fx';
+    pn.innerHTML = '<span><b>Pin to the work underneath</b>' + (s.pin ? 'Pinned to <i>' + (s.pin.startsWith('t:') ? 'a text tile' : ((state.PROJECTS.find(p => p.id === s.pin) || {}).title || s.pin).replace(/</g,'&lt;')) + '</i>. It moves and scales with it.' : 'Drop it over a tile first. It then stays put on that tile at any window size.') + '</span><input type="checkbox" role="switch" />';
+    const pc = pn.querySelector('input'); pc.checked = !!s.pin;
+    pc.onchange = ()=>{
+      const api = frame.contentWindow.siteFeatures && frame.contentWindow.siteFeatures.stickers;
+      const patch = api && (pc.checked ? api.pinFor(s.id) : api.unpinFor(s.id));
+      if(!patch){ pc.checked = !!s.pin; toast(pc.checked ? 'Could not unpin that.' : 'Move the sticker over a project or text tile first.', true); return; }
+      Object.assign(s, patch); if(!s.pin){ delete s.pin; delete s.px; delete s.py; delete s.pw; }
+      setDirty(true); drawStickers(); syncStickers();
+    };
+    box.append(pn);
   }
   const del =document.createElement('button'); del.className = 'btn'; del.textContent = 'Remove sticker';
   del.style.cssText = 'width:100%;margin-top:14px;color:#ff6a4d;border-color:#4a2a26';
@@ -864,6 +935,76 @@ addEventListener('message', e=>{
   }
   if(d.type==='ready'){ if(selId) frame.contentWindow.postMessage({studio:true,type:'reselect',id:selId},'*'); }
 });
+// ── Info panel ──
+let INF = null;
+const infoMod = () => INF ? Promise.resolve(INF) : import('/editor/info.mjs').then(m => INF = m);
+const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const infoProjects = () => state.PROJECTS.filter(p => !p.hidden).map(p => {
+  const a = state.ASSETS[p.id] || {};
+  return { id:p.id, title:p.title, hero: a.kind === 'video' ? 'images/posters/' + p.id + '.jpg' : a.file ? 'images/' + a.file : '' };
+});
+function drawInfo(){
+  if(!state) return;
+  const I = state.INFO = state.INFO || {};
+  for(const el of document.querySelectorAll('#infoForm [data-i]')){
+    const k = el.dataset.i;
+    if(document.activeElement === el) continue;
+    if(k === 'disciplines') el.value = (I.disciplines || []).join('\n');
+    else if(k === 'clients') el.value = (I.clients || []).map(c => c.name).join('\n');
+    else if(k === 'links') el.value = (I.links || []).map(l => [l.label, l.text, l.url].join(' | ')).join('\n');
+    else el.value = I[k] || '';
+  }
+  const linked = (I.clients || []).filter(c => c.link).length;
+  $('#infoClientNote').textContent = (I.clients || []).length ? linked + ' of ' + I.clients.length + ' clients link to a project.' : '';
+  const pb = $('#infoPortrait'); pb.innerHTML = '';
+  if(I.portrait){ const im = document.createElement('img'); im.src = '/images/' + I.portrait; im.style.cssText = 'width:56px;height:70px;object-fit:cover;border-radius:6px'; pb.append(im); }
+  const up = document.createElement('button'); up.className = 'btn'; up.textContent = I.portrait ? 'Replace' : 'Upload a portrait'; up.onclick = ()=> $('#infoPortraitFile').click(); pb.append(up);
+  if(I.portrait){ const rm = document.createElement('button'); rm.className = 'btn'; rm.textContent = 'Remove'; rm.onclick = ()=>{ I.portrait = ''; setDirty(true); drawInfo(); previewInfo(); }; pb.append(rm); }
+  const sb = $('#infoSelected'); sb.innerHTML = '';
+  for(let i = 0; i < 3; i++){
+    const s = document.createElement('select'); s.className = 'sel';
+    s.innerHTML = '<option value="">—</option>' + infoProjects().map(p => `<option value="${p.id}">${p.title.replace(/</g,'&lt;')}</option>`).join('');
+    s.value = (I.selected || [])[i] || '';
+    s.onchange = ()=>{ const v = [...sb.querySelectorAll('select')].map(x => x.value).filter(Boolean); I.selected = v; setDirty(true); previewInfo(); };
+    sb.append(s);
+  }
+}
+async function previewInfo(open){
+  const d = frame.contentDocument; if(!d || !state || !state.INFO) return;
+  const body = d.querySelector('#aboutwrap .pop-body'); if(!body) return;
+  const m = await infoMod();
+  body.innerHTML = m.body(state.INFO, infoProjects());
+  if(open && !d.getElementById('aboutwrap').classList.contains('open')) d.getElementById('menu-btn').click();
+}
+document.querySelector('#infoForm').addEventListener('input', e => {
+  const el = e.target, k = el.dataset && el.dataset.i; if(!k || !state) return;
+  const I = state.INFO = state.INFO || {};
+  const lines = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if(k === 'disciplines') I.disciplines = lines;
+  else if(k === 'clients'){
+    const old = Object.fromEntries((I.clients || []).map(c => [norm(c.name), c.link]));
+    I.clients = lines.map(name => {
+      const hit = state.PROJECTS.find(p => !p.hidden && norm(p.client) && (norm(p.client) === norm(name) || norm(p.client).startsWith(norm(name)) || norm(name).startsWith(norm(p.client))));
+      return { name, link: hit ? hit.id : (old[norm(name)] || '') };
+    });
+    const linked = I.clients.filter(c => c.link).length;
+    $('#infoClientNote').textContent = I.clients.length ? linked + ' of ' + I.clients.length + ' clients link to a project.' : '';
+  }
+  else if(k === 'links') I.links = lines.map(l => { const [label = '', text = '', url = ''] = l.split('|').map(s => s.trim()); return { label, text, url }; });
+  else I[k] = el.value;
+  setDirty(true); previewInfo();
+});
+$('#infoPortraitFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if(!file) return;
+  busy(true); $('#busy').textContent = 'Adding portrait…';
+  try{
+    const out = await (await fetch('/api/upload?' + new URLSearchParams({ id:'info', slot:'m', name:file.name }), { method:'POST', body:file })).json();
+    if(out.error) throw new Error(out.error);
+    state.INFO.portrait = out.file; setDirty(true); drawInfo(); previewInfo(true);
+  }catch(err){ toast('Could not add that: ' + err.message, true); }
+  finally{ busy(false); $('#busy').textContent = 'Working…'; }
+});
+
 // ── project-page blocks: the page draws them, Studio keeps them ──
 let BL = null;
 const blocksMod = () => BL ? Promise.resolve(BL) : import('/editor/blocks.mjs').then(m => BL = m);
@@ -930,7 +1071,7 @@ async function save(){
   busy(true);
   try{
     const r = await fetch('/api/save', { method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ PROJECTS:state.PROJECTS, ASSETS:state.ASSETS, GALLERY:state.GALLERY, FEATURES:state.FEATURES, TYPE:state.TYPE, STICKERS:state.STICKERS, BLOCKS:state.BLOCKS, rev:state.rev }) });
+      body: JSON.stringify({ PROJECTS:state.PROJECTS, ASSETS:state.ASSETS, GALLERY:state.GALLERY, FEATURES:state.FEATURES, TYPE:state.TYPE, STICKERS:state.STICKERS, BLOCKS:state.BLOCKS, INFO:state.INFO, rev:state.rev }) });
     const out = await r.json();
     if(out.rev) state.rev = out.rev;
     if(out.error){ toast('Save failed: '+out.error, true); return; }

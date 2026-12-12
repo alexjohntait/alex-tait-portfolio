@@ -73,7 +73,8 @@ const fmt = document.createElement('div'); fmt.className = 'pe-fmt';
 [['<b>B</b>', 'Bold', () => document.execCommand('bold')],
  ['<i>I</i>', 'Italic', () => document.execCommand('italic')],
  ['<u>U</u>', 'Underline', () => document.execCommand('underline')],
- ['H', 'Heading', () => { const v = String(document.queryCommandValue('formatBlock')).toLowerCase(); document.execCommand('formatBlock', false, v === 'h3' ? 'p' : 'h3'); }],
+ ['H', 'Heading (click again for larger, then back to text)', () => { const v = String(document.queryCommandValue('formatBlock')).toLowerCase(); document.execCommand('formatBlock', false, v === 'h3' ? 'h2' : v === 'h2' ? 'p' : 'h3'); }],
+ ['<s>S</s>', 'Strikethrough', () => document.execCommand('strikeThrough')],
  ['•', 'Bulleted list', () => document.execCommand('insertUnorderedList')],
  ['1.', 'Numbered list', () => document.execCommand('insertOrderedList')],
  ['🔗', 'Link', () => { const u = prompt('Link to (https://… or mailto:…)'); if (u && /^(https?:|mailto:|\/)/i.test(u.trim())) document.execCommand('createLink', false, u.trim()); }],
@@ -113,6 +114,15 @@ function draw() {
     bar.innerHTML = `<b>${TYPES[b.t].label}</b>`;
     if (b.t === 'text' || b.t === 'images') {
       for (const n of [1, 2, 3]) bar.appendChild(btn(n, n + ' column' + (n > 1 ? 's' : ''), () => { b.cols = n; changed(); draw(); }, (b.cols || (b.t === 'text' ? 1 : 3)) === n ? 'on' : ''));
+      bar.appendChild(sep());
+    }
+    if (b.t === 'text' || b.t === 'quote') {
+      const w = b.w || 3, at = b.at || 1;
+      const set = (nw, nat) => { if (nw === 3) { delete b.w; delete b.at; } else { b.w = nw; b.at = Math.min(4 - nw, Math.max(1, nat)); } changed(); draw(); };
+      bar.appendChild(btn('⅓', 'One third wide', () => set(1, at), w === 1 ? 'on' : ''));
+      bar.appendChild(btn('⅔', 'Two thirds wide', () => set(2, at), w === 2 ? 'on' : ''));
+      bar.appendChild(btn('Full', 'Full width', () => set(3, 1), w === 3 ? 'on' : ''));
+      if (w < 3) { bar.appendChild(btn('◀', 'Move left a column', () => set(w, at - 1))); bar.appendChild(btn('▶', 'Move right a column', () => set(w, at + 1))); }
       bar.appendChild(sep());
     }
     if (b.t === 'images') { bar.appendChild(btn('+ Image', 'Upload pictures or videos into this grid', () => post({ type: 'blocks-upload', bi: i }))); bar.appendChild(sep()); }

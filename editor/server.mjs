@@ -23,6 +23,7 @@ import { pipeline } from 'stream/promises';
 import { sheet } from './type-css.mjs';
 import { prepare, poster } from './media.mjs';
 import { cleanBlocks } from './blocks.mjs';
+import { DEFAULT as INFO_DEFAULT, clean as cleanInfo, applyToIndex } from './info.mjs';
 
 const __dir = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dir, '..');            // the portfolio repo root
@@ -31,6 +32,8 @@ const IMAGES = path.join(ROOT, 'images');
 const TYPE = path.join(ROOT, 'type.css');
 const FEATURES = path.join(ROOT, 'features.js');
 const BLOCKS = path.join(ROOT, 'blocks.json');
+const INFO = path.join(ROOT, 'info.json');
+const readInfo = () => fs.existsSync(INFO) ? JSON.parse(fs.readFileSync(INFO, 'utf8')) : INFO_DEFAULT;
 const readBlocks = () => fs.existsSync(BLOCKS) ? JSON.parse(fs.readFileSync(BLOCKS, 'utf8')) : {};
 const FEATURES_RE = /^window\.SITE_FEATURES = (\{.*\});$/m;
 const STICKERS_RE = /^window\.SITE_STICKERS = (\[.*\]);$/m;
@@ -54,7 +57,8 @@ function richClean(html) {
         const h = (attrs.match(/href\s*=\s*"([^"]*)"/i) || attrs.match(/href\s*=\s*'([^']*)'/i) || [])[1];
         return h && /^(https?:|mailto:|\/)/i.test(h.trim()) ? '<a href="' + h.trim().replace(/[<>"]/g, '') + '">' : '<a>';
       }
-      return '<' + tag + '>';
+      const at = (attrs.match(/data-at="([1-4])"/) || [])[1], w = (attrs.match(/data-w="([1-4])"/) || [])[1];
+      return '<' + tag + (at && w ? ' data-at="' + at + '" data-w="' + w + '"' : '') + '>';
     })
     .replace(/<(?![a-z\/])/gi, '&lt;');
 }
@@ -67,6 +71,7 @@ function writeStickers(list) {
     .map(s => {
       const o = { id: s.id, page: s.page, x: n(s.x, -50, 150, 40), y: n(s.y, -50, 5000, 10), w: n(s.w, 1, 100, 16),
         rot: n(s.rot, -180, 180, 0), par: n(s.par, -100, 100, 0), z: s.z === 'back' ? 'back' : 'front', phones: !!s.phones };
+      if (/^(t:)?[a-z0-9-]{1,80}$/.test(s.pin || '')) Object.assign(o, { pin: s.pin, px: n(s.px, -5, 5, 0), py: n(s.py, -5, 50, 0), pw: n(s.pw, 0.01, 5, 0.3) });
       if (s.kind !== 'text') return { ...o, src: s.src };
       const col = v => /^#[0-9a-fA-F]{6}$/.test(v) ? v : '';
       return { ...o, kind: 'text', text: String(s.text || '').slice(0, 2000), fs: n(s.fs, 0.5, 8, 1.4), pad: n(s.pad, 0, 6, 1.2),
@@ -143,6 +148,7 @@ function readContent() {
     TYPE: readType(),
     STICKERS: readStickers(),
     BLOCKS: readBlocks(),
+    INFO: readInfo(),
   };
 }
 
@@ -184,6 +190,7 @@ function describe(a, b) {
   if (a.FEATURES && J(a.FEATURES) !== J(b.FEATURES)) out.push('Features changed');
   if (a.TYPE && J(a.TYPE) !== J(b.TYPE)) out.push('Type changed');
   if (J(a.STICKERS || []) !== J(b.STICKERS || [])) out.push('Stickers changed');
+  if (a.INFO && J(a.INFO) !== J(b.INFO)) out.push('Info changed');
   const pb = Object.keys({ ...(a.BLOCKS || {}), ...(b.BLOCKS || {}) }).filter(k => J((a.BLOCKS || {})[k]) !== J((b.BLOCKS || {})[k]));
   if (pb.length) out.push('Page layout changed: ' + name(pb.map(k => (B[k] || A[k] || { title: k }).title)));
   return out;
@@ -204,6 +211,11 @@ async function store(body, label) {
   if (body.FEATURES) writeFeatures(body.FEATURES);
   if (body.TYPE) fs.writeFileSync(TYPE, sheet(body.TYPE));
   if (body.STICKERS) writeStickers(body.STICKERS);
+  if (body.INFO) {
+    const info = cleanInfo(body.INFO), now = readContent();
+    fs.writeFileSync(INFO, JSON.stringify(info, null, 1));
+    fs.writeFileSync(INDEX, applyToIndex(fs.readFileSync(INDEX, 'utf8'), info, now.PROJECTS, now.ASSETS));
+  }
   if (body.BLOCKS) fs.writeFileSync(BLOCKS, JSON.stringify(cleanBlocks(body.BLOCKS), null, 1));
   remember(label || describe(before, readContent()).join('. ') || 'Saved');
   for (const script of ['build-pages.mjs', 'make-sketchbook.mjs']) {

@@ -1,0 +1,79 @@
+{
+ "available": "",
+ "bio": "Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.",
+ "cta": "Want to work together? Get in touch directly, or through my agency, and let’s make something fun.",
+ "email": "alexjohntait@gmail.com",
+ "agentName": "Jelly",
+ "agentUrl": "https://www.thisisjelly.com/uk/talent/alex-tait?splash=true",
+ "portrait": "",
+ "disciplines": [
+  "Illustration",
+  "Motion Design",
+  "Art Direction",
+  "Editorial"
+ ],
+ "clients": [
+  {
+   "name": "Spotify",
+   "link": "hiit-workout"
+  },
+  {
+   "name": "Apple",
+   "link": "app-store"
+  },
+  {
+   "name": "Google",
+   "link": ""
+  },
+  {
+   "name": "Adidas",
+   "link": "yoga-x-oceans"
+  },
+  {
+   "name": "Levi's",
+   "link": "special-edition-royal-wedding"
+  }
+ ],
+ "selected": [
+  "humantold-nyc",
+  "hiit-workout",
+  "kueski-pay"
+ ],
+ "links": [
+  {
+   "label": "Instagram",
+   "text": "@alextaitillustration",
+   "url": "https://instagram.com/alextaitillustration"
+  },
+  {
+   "label": "Showreel",
+   "text": "Watch the reel →",
+   "url": "#showreel"
+  },
+  {
+   "label": "Press",
+   "text": "It’s Nice That",
+   "url": "https://www.itsnicethat.com/articles/alex-tait"
+  },
+  {
+   "label": "Press",
+   "text": "LBB",
+   "url": "https://lbbonline.com/news/style-guide-alex-tait"
+  },
+  {
+   "label": "Press",
+   "text": "Out of Commission",
+   "url": "https://www.outofcommission.news/alex-tait-for-feldwick-co-ooc55/"
+  },
+  {
+   "label": "Shop",
+   "text": "Digital downloads →",
+   "url": "/shop.html"
+  },
+  {
+   "label": "Location",
+   "text": "Bath / London",
+   "url": ""
+  }
+ ]
+}
