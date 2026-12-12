@@ -1,7 +1,7 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
-window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100};
-window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":5,"bg":"#f2f2f2","fg":"#ff0000","align":"left","html":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","tcols":1,"tgap":1.3,"mode":"grid","after":"dark-zone","cols":2},{"id":"smxjn73jz","page":"index","x":49.7,"y":54,"w":16,"rot":0,"par":0,"z":"front","phones":false,"src":"images/sticker-smxjn73js.gif"}];
+window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":100,"cols":1,"zoom":103,"logo":100,"magnet":true,"peel":false,"night":true,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"accent":"#ff1f1f","ink":"","paper":"#f7f7f7"};
+window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":5,"bg":"#f2f2f2","fg":"#3300ff","align":"left","html":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","tcols":1,"tgap":1.3,"mode":"grid","after":"dark-zone","cols":2},{"id":"smxjn73jz","page":"index","x":51.5,"y":53.9,"w":16,"rot":0,"par":0,"z":"front","phones":false,"src":"images/sticker-smxjn73js.gif"}];
 
 (() => {
   const LIST = [
@@ -21,6 +21,20 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     ['jelly',  'Jelly',           'Tiles squash and wobble when you touch them.'],
     ['skew',   'Scroll wobble',   'The grid leans as you scroll, then springs back.'],
     ['disco',  'Disco',           'Colours cycle through the rainbow on hover.'],
+    ['magnet', 'Magnetic tiles',  'Tiles drift towards the pointer as it passes.'],
+    ['peel',   'Peel-off stickers', 'Visitors can pick up your stickers and move them. They go back on reload.'],
+    ['night',  'Day and night',   'After 7pm, visitors see the site in dark colours.'],
+    ['doodle', 'Doodle',          'A pen button: visitors can scribble over the page.'],
+    ['sound',  'Pops',            'Soft pops on hover, once a visitor has clicked something.'],
+    ['confetti', 'Email confetti', 'Confetti when someone clicks your email address.'],
+    ['secret', 'Secret code',     'Type “alex” anywhere for a surprise.'],
+    ['rough',  'Hand-drawn frames', 'A wobbly pen line around each piece of work.'],
+  ];
+  /* the site's own colours; empty means as designed */
+  const COLOURWAYS = [
+    ['accent', 'Accent', '#ff4a1d'],
+    ['ink',    'Text',   '#16120f'],
+    ['paper',  'Background', '#ffffff'],
   ];
   /* key, label, min, max, step, how the site comes, unit */
   const SLIDERS = [
@@ -281,9 +295,147 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     if (now !== layout) { if (layout || now !== '100,1,100,false') dispatchEvent(new Event('resize')); layout = now; }
   }
 
+  /* ── colours ── */
+  const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  function applyColours(next) {
+    const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '';
+    const a = hex(next.accent), i = hex(next.ink), p = hex(next.paper);
+    const set = (k, v) => v ? root.style.setProperty(k, v) : root.style.removeProperty(k);
+    set('--accent', a); set('--accent-sm', a && mix(a, '#000000', .18)); set('--ink', i); set('--paper', p);
+  }
+
+  /* ── magnetic tiles ── */
+  addEventListener('pointermove', e => {
+    if (!flags.magnet || REDUCED || !HOVER) return;
+    for (const c of document.querySelectorAll('.grid > .card')) {
+      const r = c.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) continue;
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), reach = Math.max(r.width, 260);
+      const k = d < reach ? (1 - d / reach) * 14 / Math.max(d, 1) : 0;
+      c.style.translate = k ? (dx * k).toFixed(1) + 'px ' + (dy * k).toFixed(1) + 'px' : '';
+    }
+  }, { passive: true });
+  const unMagnet = () => document.querySelectorAll('.grid > .card').forEach(c => c.style.translate = '');
+
+  /* ── day and night ── */
+  function setNight() { const h = new Date().getHours(); root.classList.toggle('fx-dark', flags.night && (h >= 19 || h < 7)); }
+  setInterval(setNight, 60000);
+
+  /* ── doodle ── */
+  let pen = null, pad = null;
+  function setDoodle(on) {
+    if (!on) { if (pen) { pen.remove(); pen = null; } if (pad) { pad.remove(); pad = null; } return; }
+    if (pen) return;
+    pen = document.createElement('button'); pen.id = 'fx-pen'; pen.type = 'button'; pen.textContent = '✎'; pen.title = 'Doodle on the page';
+    pen.setAttribute('aria-pressed', 'false');
+    pen.onclick = () => {
+      if (pad) { pad.remove(); pad = null; pen.setAttribute('aria-pressed', 'false'); return; }
+      pen.setAttribute('aria-pressed', 'true');
+      pad = document.createElement('canvas'); pad.id = 'fx-pad';
+      const dpr = devicePixelRatio || 1, H = document.documentElement.scrollHeight;
+      pad.width = innerWidth * dpr; pad.height = H * dpr; pad.style.height = H + 'px';
+      const g = pad.getContext('2d'); g.scale(dpr, dpr); g.lineCap = g.lineJoin = 'round'; g.lineWidth = 4;
+      g.strokeStyle = getComputedStyle(root).getPropertyValue('--accent').trim() || '#ff4a1d';
+      let last = null;
+      pad.onpointerdown = e => { last = [e.pageX, e.pageY]; pad.setPointerCapture(e.pointerId); };
+      pad.onpointermove = e => { if (!last) return; g.beginPath(); g.moveTo(...last); g.lineTo(e.pageX, e.pageY); g.stroke(); last = [e.pageX, e.pageY]; };
+      pad.onpointerup = pad.onpointercancel = () => { last = null; };
+      document.body.appendChild(pad);
+    };
+    document.body.appendChild(pen);
+  }
+
+  /* ── pops ── */
+  let audio = null, armed = false, lastPop = null;
+  addEventListener('pointerdown', () => { armed = true; }, { once: true, capture: true });
+  addEventListener('pointerover', e => {
+    if (!flags.sound || !armed || !HOVER) return;
+    const c = e.target.closest && e.target.closest('.card');
+    if (!c || c === lastPop) return;
+    lastPop = c;
+    try {
+      audio = audio || new AudioContext();
+      const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+      o.frequency.setValueAtTime(520 + Math.random() * 380, t); o.frequency.exponentialRampToValueAtTime(180, t + .09);
+      v.gain.setValueAtTime(.06, t); v.gain.exponentialRampToValueAtTime(.0001, t + .1);
+      o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .11);
+    } catch (_) {}
+  }, { passive: true });
+
+  /* ── confetti ── */
+  function confetti(x, y, n = 90) {
+    if (REDUCED || !document.body.animate) return;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i'), a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 380;
+      d.style.cssText = `position:fixed;z-index:95;pointer-events:none;left:${x}px;top:${y}px;width:${6 + Math.random() * 6}px;height:${4 + Math.random() * 8}px;background:${COLOURS[i % COLOURS.length]};border-radius:${i % 4 ? '1px' : '50%'}`;
+      document.body.appendChild(d);
+      d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 },
+        { transform: `translate(${Math.cos(a) * v}px, ${Math.sin(a) * v + 260}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }],
+        { duration: 1100 + Math.random() * 700, easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => d.remove();
+    }
+  }
+  addEventListener('click', e => {
+    const a = flags.confetti && e.target.closest && e.target.closest('a[href^="mailto:"]');
+    if (a) confetti(e.clientX, e.clientY);
+  });
+
+  /* ── secret code ── */
+  let typed = '';
+  addEventListener('keydown', e => {
+    if (!flags.secret || e.target.closest && e.target.closest('input, textarea, [contenteditable]')) return;
+    typed = (typed + (e.key || '').toLowerCase()).slice(-4);
+    if (typed !== 'alex') return;
+    typed = '';
+    confetti(innerWidth / 2, innerHeight / 2, 160);
+    if (!REDUCED) for (const c of document.querySelectorAll('.card, .cs-fig')) {
+      c.animate([{ rotate: '0deg', scale: 1 }, { rotate: (Math.random() < .5 ? -1 : 1) * 360 + 'deg', scale: .9 }, { rotate: '0deg', scale: 1 }],
+        { duration: 1200, delay: Math.random() * 300, easing: 'cubic-bezier(.5,0,.2,1)' });
+    }
+  });
+
+  /* ── hand-drawn frames: a turbulence filter roughs up a plain outline ── */
+  const svgNS = 'http://www.w3.org/2000/svg', rough = document.createElementNS(svgNS, 'svg');
+  rough.setAttribute('width', '0'); rough.setAttribute('height', '0'); rough.style.position = 'absolute';
+  rough.innerHTML = '<filter id="fx-rough"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>';
+  document.body.appendChild(rough);
+
+  const fx2 = document.createElement('style');
+  fx2.textContent = `
+    .fx-peel .fx-stk:not(.txt):not(.edit) { pointer-events: auto; cursor: grab; }
+    .fx-peel .fx-stk:not(.txt):not(.edit):active { cursor: grabbing; }
+    .fx-dark { --paper: #141217; --ink: #f1ece6; }
+    .fx-dark .name img { filter: invert(1) hue-rotate(180deg); }
+    #fx-pen { position: fixed; left: 20px; bottom: 20px; z-index: 61; width: 46px; height: 46px; border: 0; border-radius: 50%;
+      background: var(--accent); color: #fff; font-size: 20px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+    #fx-pen[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+    #fx-pad { position: absolute; left: 0; top: 0; width: 100%; z-index: 60; cursor: crosshair; touch-action: none; }
+    .fx-rough .card:not(.sketch) .shot, .fx-rough .cs-m { overflow: visible; }
+    .fx-rough .card:not(.sketch) .shot::after, .fx-rough .cs-m::after { content: ''; position: absolute; inset: -5px; border: 2.5px solid var(--ink);
+      border-radius: calc(var(--r, 6px) + 4px); filter: url(#fx-rough); pointer-events: none; }
+    .fx-rough .cs-m { position: relative; }
+  `;
+  document.head.appendChild(fx2);
+
+  /* visitors moving stickers (never saved) */
+  addEventListener('pointerdown', e => {
+    const d = flags.peel && e.target.closest && e.target.closest('.fx-stk:not(.txt):not(.edit)');
+    if (!d) return;
+    e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY, l = parseFloat(d.style.left), t = parseFloat(d.style.top), vw = innerWidth / 100;
+    d.setPointerCapture(e.pointerId); d.style.transition = 'scale .15s'; d.style.scale = '1.08';
+    const mv = ev => { d.style.left = (l + (ev.clientX - x0) / vw) + 'vw'; d.style.top = (t + (ev.clientY - y0) / vw) + 'vw'; };
+    const up = () => { d.style.scale = ''; d.removeEventListener('pointermove', mv); d.removeEventListener('pointerup', up); };
+    d.addEventListener('pointermove', mv); d.addEventListener('pointerup', up);
+  });
+
   function apply(next) {
     flags = {};
     LIST.forEach(([k]) => { flags[k] = !!next[k]; root.classList.toggle('fx-' + k, flags[k]); });
+    if (!flags.magnet) unMagnet();
+    setNight();
+    setDoodle(flags.doodle);
+    applyColours(next);
     if (!flags.tilt) level();
     setBoil(flags.wobble);
     setEyes(flags.eyes);
@@ -512,5 +664,5 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
   }
   renderStickers(window.SITE_STICKERS);
 
-  window.siteFeatures = { list: LIST, sliders: SLIDERS, apply, stickers: { render: renderStickers, page: pageKey }, get: () => ({ ...flags }) };
+  window.siteFeatures = { list: LIST, sliders: SLIDERS, colours: COLOURWAYS, apply, stickers: { render: renderStickers, page: pageKey }, get: () => ({ ...flags }) };
 })();

@@ -1,0 +1,254 @@
+{
+ "humantold-nyc": [
+  {
+   "t": "text",
+   "eyebrow": "01 · The brief",
+   "html": "<h3>Humantold wanted warmth, and they wanted humour.</h3><p>The campaign was about the things that wear you down in a city: not the big subjects you associate with therapy, but the small, grinding ones. The roadworks going off outside your window. The stuff that feels too minor to mention and gets to you anyway.</p>",
+   "cols": 1
+  },
+  {
+   "t": "images",
+   "cols": 2,
+   "items": [
+    {
+     "file": "humantold-nyc-m3.jpg",
+     "kind": "image",
+     "span": 1,
+     "w": 2700,
+     "h": 1519,
+     "alt": "Humantold NYC illustration — city scene"
+    },
+    {
+     "file": "humantold-nyc-m4.jpg",
+     "kind": "image",
+     "span": 1,
+     "w": 2500,
+     "h": 1406,
+     "alt": "Humantold NYC illustration — character scene"
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "eyebrow": "02 · The approach",
+   "html": "<h3>They came with a few scenarios already in mind, and we built the rest out together.</h3><p>The roadworkers were theirs. From there we explored ideas that would work as illustrations and carry the message hard enough to land on a wall someone walks past in a hurry. Each idea had to pass the same test: did it work visually, and did it hit. The ones that made it did both.</p>",
+   "cols": 1
+  },
+  {
+   "t": "images",
+   "cols": 2,
+   "items": [
+    {
+     "file": "humantold-nyc-m1.mp4",
+     "kind": "video",
+     "span": 1
+    },
+    {
+     "file": "humantold-nyc-m2.mp4",
+     "kind": "video",
+     "span": 1
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "eyebrow": "03 · Process",
+   "html": "<p>Nothing went straight through. Two rounds on the sketches, two on the illustrations, two on the motion, so the final frames are the version that survived the most argument.</p>",
+   "cols": 1
+  },
+  {
+   "t": "images",
+   "cols": 3,
+   "items": [
+    {
+     "file": "humantold-nyc-sk1.png",
+     "kind": "image",
+     "span": 1,
+     "w": 2055,
+     "h": 1158,
+     "cap": "Rough character pass",
+     "alt": "Humantold rough character sketch"
+    },
+    {
+     "file": "humantold-nyc-sk2.png",
+     "kind": "image",
+     "span": 1,
+     "w": 2055,
+     "h": 1150,
+     "cap": "Scene development",
+     "alt": "Humantold scene composition sketch"
+    },
+    {
+     "file": "humantold-nyc-sk3.png",
+     "kind": "image",
+     "span": 1,
+     "w": 2055,
+     "h": 1153,
+     "cap": "Final sketch",
+     "alt": "Humantold tightened final sketch"
+    }
+   ]
+  },
+  {
+   "t": "quote",
+   "text": "“The whole point was the small stuff. Not the things you’d book a therapist for: the roadworks at 7am.”"
+  },
+  {
+   "t": "images",
+   "cols": 2,
+   "items": [
+    {
+     "file": "humantold-nyc-m5.png",
+     "kind": "image",
+     "span": 1,
+     "w": 2148,
+     "h": 1269,
+     "alt": "Humantold campaign in situ"
+    },
+    {
+     "file": "humantold-nyc-m6.png",
+     "kind": "image",
+     "span": 1,
+     "w": 2149,
+     "h": 1269,
+     "alt": "Humantold campaign in situ"
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "eyebrow": "04 · Outcome",
+   "html": "<p>The work ran across the subway for a few months, the characters sitting where people actually stop: on the platform, between trains. The animated cuts circulated online. Animation was shared between Alex and Jelly KITCHEN.</p>",
+   "cols": 1
+  }
+ ],
+ "hiit-workout": [
+  {
+   "t": "images",
+   "cols": 1,
+   "items": [
+    {
+     "file": "hiit-workout-m1.mp4",
+     "kind": "video",
+     "span": 1
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "eyebrow": "01 · The brief",
+   "html": "<h3>Spotify timed a workout to the music. It needed a coach.</h3><p>To help people power through 2020, Spotify built a High Intensity Interval Training programme timed precisely to 30-second track clips: the right tempo, at the right moment, for each exercise. The workouts were voiced by Spotify's podcast roster, and the whole thing needed a face to follow.</p>",
+   "cols": 1
+  },
+  {
+   "t": "images",
+   "cols": 2,
+   "items": [
+    {
+     "file": "hiit-workout-m2.jpg",
+     "kind": "image",
+     "span": 1,
+     "w": 2000,
+     "h": 1500,
+     "alt": "Spotify HIIT campaign keyart"
+    },
+    {
+     "file": "hiit-workout-m3.jpg",
+     "kind": "image",
+     "span": 1,
+     "w": 2500,
+     "h": 1974,
+     "alt": "Spotify HIIT coach character"
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "eyebrow": "02 · The approach",
+   "html": "<h3>One character, carrying a full session.</h3><p>The coach had to do a lot: keep pace with the music, demonstrate every exercise clearly, and stay likeable from warm-up to cool-down. Slightly absurd, fully committed. Alex designed and illustrated the character from vector files; KITCHEN animated the workouts in After Effects, cut precisely to each 30-second clip.</p>",
+   "cols": 1
+  },
+  {
+   "t": "quote",
+   "text": "“Motivating without being annoying, slightly absurd, and convincing enough to follow for a full session.”"
+  },
+  {
+   "t": "images",
+   "cols": 2,
+   "items": [
+    {
+     "file": "hiit-workout-m4.jpg",
+     "kind": "image",
+     "span": 1,
+     "w": 3000,
+     "h": 2000,
+     "alt": "Spotify HIIT workout screens"
+    },
+    {
+     "file": "hiit-workout-m5.webp",
+     "kind": "image",
+     "span": 1,
+     "w": 2560,
+     "h": 1909,
+     "alt": "Spotify HIIT campaign artwork"
+    }
+   ]
+  },
+  {
+   "t": "text",
+   "eyebrow": "03 · Outcome",
+   "html": "<p>The programme ran through Spotify's 2020 wellness push, the coach fronting workout after workout with podcast hosts in your ears. Character design and illustration by Alex; animation by KITCHEN.</p>",
+   "cols": 1
+  }
+ ],
+ "dark-zone": [
+  {
+   "t": "images",
+   "cols": 3,
+   "items": [
+    {
+     "file": "dark-zone-m1.mp4",
+     "kind": "video",
+     "span": 1,
+     "w": 0,
+     "h": 0
+    },
+    {
+     "file": "dark-zone-m2.mp4",
+     "kind": "video",
+     "span": 1,
+     "w": 0,
+     "h": 0
+    },
+    {
+     "file": "dark-zone-m3.mp4",
+     "kind": "video",
+     "span": 1,
+     "w": 0,
+     "h": 0
+    },
+    {
+     "file": "dark-zone-m4.mp4",
+     "kind": "video",
+     "span": 3,
+     "w": 0,
+     "h": 0
+    },
+    {
+     "file": "dark-zone-m5.mp4",
+     "kind": "video",
+     "span": 1,
+     "w": 0,
+     "h": 0
+    },
+    {
+     "file": "dark-zone-m6.mp4",
+     "kind": "video",
+     "span": 1,
+     "w": 0,
+     "h": 0
+    }
+   ]
+  }
+ ]
+}

@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
+import { render as renderBlocks, merge as mergeBlocks, CSS as BLOCK_CSS } from './editor/blocks.mjs';
 
 const SITE = 'https://alexjohntait.com';
 const html = fs.readFileSync('index.html', 'utf8');
@@ -15,11 +16,37 @@ const html = fs.readFileSync('index.html', 'utf8');
 // Bespoke, hand-built case-study pages that must NEVER be regenerated/overwritten
 // by this script (or the scheduled "Rebuild from Airtable" Action). Add an id here
 // to protect its custom work/<id>.html. It still appears in the grid and sitemap.
-const BESPOKE = new Set(['humantold-nyc', 'hiit-workout']);
+const BESPOKE = new Set([]);
+const BLOCKS = fs.existsSync('blocks.json') ? JSON.parse(fs.readFileSync('blocks.json', 'utf8')) : {};
+
+/* smaller copies of big pictures, so a phone is not sent a 7,000px file:
+   WebP at 800 and 1600 wide, made once and kept in images/r/ */
+const WIDTHS = [800, 1600];
+fs.mkdirSync('images/r', { recursive: true });
+async function srcsetFor(m, span) {
+  if (m.kind === 'video' || !m.w || m.w <= 1000 || !/\.(jpe?g|png|webp)$/i.test(m.file)) return '';
+  const stem = m.file.replace(/\.[^.]+$/, ''), parts = [];
+  for (const w of WIDTHS) {
+    if (w >= m.w) break;
+    const out = `images/r/${stem}-${w}.webp`;
+    if (!fs.existsSync(out)) {
+      try { await sharp('images/' + m.file).resize({ width: w }).webp({ quality: 82 }).toFile(out); }
+      catch { continue; }
+    }
+    parts.push(`../${out} ${w}w`);
+  }
+  if (!parts.length) return '';
+  parts.push(`../images/${m.file} ${m.w}w`);
+  const sizes = span === 3 ? '(max-width: 1340px) 92vw, 1240px' : span === 2 ? '(max-width: 1000px) 92vw, 830px' : '(max-width: 560px) 92vw, (max-width: 1000px) 46vw, 410px';
+  return ` srcset="${parts.join(', ')}" sizes="${sizes}"`;
+}
 
 // ── pull data + styles out of the SPA ──────────────────────────
 const grab = (re, label) => { const m = html.match(re); if (!m) throw new Error('Could not find ' + label); return m[1]; };
-const PROJECTS = JSON.parse(grab(/const PROJECTS = (\[[\s\S]*?\n\]);/, 'PROJECTS'));
+const ALL_PROJECTS = JSON.parse(grab(/const PROJECTS = (\[[\s\S]*?\n\]);/, 'PROJECTS'));
+/* hidden projects are drafts: no page, not in Next/Previous, not in the sitemap */
+const PROJECTS = ALL_PROJECTS.filter(p => !p.hidden);
+for (const p of ALL_PROJECTS) if (p.hidden) fs.rmSync('work/' + p.id + '.html', { force: true });
 const ASSETS   = JSON.parse(grab(/const ASSETS = (\{[\s\S]*?\});/, 'ASSETS'));
 const GALLERY  = JSON.parse(grab(/const GALLERY = (\{[\s\S]*?\});/, 'GALLERY'));
 const CSS      = grab(/<style>([\s\S]*?)<\/style>/, 'CSS');
@@ -260,7 +287,8 @@ for (const p of PROJECTS) {
   const about = desc || (_client
     ? `${p.title}: ${cat.toLowerCase()} by Alex Tait for ${_client}${p.year ? ', ' + p.year : ''}. Illustration and motion design by a Bath and London based illustrator.`
     : `${p.title}: a personal ${cat.toLowerCase()} project${p.year ? ' from ' + p.year : ''} by Alex Tait, an illustrator and motion designer based in Bath and London.`);
-  const metaDesc = about.length > 300 ? about.slice(0, 297).trim() + '…' : about;
+  const metaDesc = p.seoDesc ? String(p.seoDesc).slice(0, 300) : about.length > 300 ? about.slice(0, 297).trim() + '…' : about;
+  const pageTitle = p.seoTitle || `${p.title} — Alex Tait, Illustrator & Motion Designer`;
   const client = p.client && p.client !== 'Personal' ? p.client : null;
 
   const jsonld = {
@@ -285,7 +313,15 @@ for (const p of PROJECTS) {
   ].filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
 
   let n = 2;
-  const gallery = rest.map(m => {
+  const blocks = mergeBlocks(BLOCKS[p.id], rest);
+  const sets = new Map();
+  for (const b of blocks) if (b.t === 'images') for (const m of b.items) {
+    const span = [1, 2, 3].includes(m.span) ? m.span : 1;
+    sets.set(m.file + ':' + span, await srcsetFor(m, span));
+  }
+  const blockHTML = renderBlocks(blocks, { title: p.title, src: f => '../images/' + f,
+    srcset: (m, span) => sets.get(m.file + ':' + span) || '' });
+  const gallery = '' && rest.map(m => {
     const ar = m.w && m.h ? m.w / m.h : null;
     const span = [1, 2, 3].includes(m.span) ? m.span : (ar && ar >= 1.6 ? 3 : ar && ar >= 1.2 ? 2 : 1);
     const style = ar ? ` style="--ar:${m.w} / ${m.h}; --f:${ar.toFixed(4)}"` : '';
@@ -301,7 +337,7 @@ for (const p of PROJECTS) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>${esc(p.title)} — Alex Tait, Illustrator &amp; Motion Designer</title>
+  <title>${esc(pageTitle)}</title>
   <meta name="description" content="${esc(metaDesc)}" />
   <meta name="author" content="Alex Tait" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -326,7 +362,7 @@ ${JSON.stringify(jsonld, null, 2)}
   <link rel="preconnect" href="https://api.fontshare.com" />
   ${FONTS}
   <link rel="preload" as="image" href="../images/${heroStill}" />
-  <style>${CSS}${EXTRA_CSS}</style>
+  <style>${CSS}${EXTRA_CSS}${BLOCK_CSS}</style>
   <link rel="stylesheet" href="/type.css" />
 </head>
 <body style="--pb:${esc(p.bg || '#eee')}">
@@ -339,7 +375,7 @@ ${JSON.stringify(jsonld, null, 2)}
 </header>
 
 <main class="cs">
-  <h1 class="cs-title">${esc(p.title)}</h1>
+  <h1 class="cs-title">${esc(p.headline || p.title)}</h1>
   <div class="cs-lead${heroAr && heroAr < 1.2 ? ' tall' : ''}">
     <figure class="cs-hero"${heroAr ? ` style="--ar:${hero.w} / ${hero.h}; --f:${heroAr.toFixed(4)}; --nw:${hero.w}px"` : ''}>${heroMedia}</figure>
     <div class="cs-intro">
@@ -347,9 +383,9 @@ ${JSON.stringify(jsonld, null, 2)}
       ${desc ? `<p class="cs-desc">${esc(desc)}</p>` : ''}
     </div>
   </div>
-  ${gallery ? `<div class="cs-gal">
-    ${gallery}
-  </div>` : ''}
+  <div class="cs-blocks" data-id="${p.id}">
+    ${blockHTML}
+  </div>
 
   <a class="cs-next" href="${next.id}.html" style="--pb:${esc(next.bg || '#eee')}">
     <span><span class="cs-next-k">Next project</span><span class="cs-next-t">${esc(next.title)}</span></span>

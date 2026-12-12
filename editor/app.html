@@ -234,7 +234,17 @@
           <label class="lead">Words</label>
           <div class="f"><label>Caption (shows on the grid / meta)</label><textarea id="f_caption"></textarea></div>
           <div class="f"><label>Description (case-study page)</label><textarea id="f_desc"></textarea></div>
+          <div class="f"><label>Page headline (optional, replaces the title on its page)</label><input type="text" id="f_headline" /></div>
+        </div>
+        <div class="group">
+          <label class="lead">Search &amp; sharing</label>
+          <div class="f"><label>Page title in Google and browser tabs (optional)</label><input type="text" id="f_seoTitle" maxlength="70" /></div>
+          <div class="f"><label>Description in Google and link previews (optional, about 155 characters)</label><textarea id="f_seoDesc" maxlength="300"></textarea></div>
           <div class="f"><label>Tags</label><input type="text" id="f_tags" /></div>
+        </div>
+
+        <div class="group">
+          <label class="fx" style="padding:0"><span><b>Hide from the site</b>A draft: kept in Studio, but off the grid, its page and the sitemap.</span><input type="checkbox" role="switch" id="f_hidden" /></label>
         </div>
 
         <div class="group">
@@ -294,7 +304,7 @@ function step(from, to){
   const tab = ['Edit','Fx','Type','Stk'].find(t => !$('#pane'+t).hidden);
   if(byId[selId]) select(selId); else { selId = null; $('#editor').hidden = true; $('#emptyState').hidden = false; }
   showTab(tab);
-  $('#fxList').innerHTML = ''; syncFeatures(); drawType(); applyType(); syncTiles(); syncStickers(); drawStickers();
+  $('#fxList').innerHTML = ''; syncFeatures(); drawType(); applyType(); syncTiles(); syncStickers(); drawStickers(); pushBlocks();
   setDirty(true); undoButtons();
 }
 function syncTiles(){ frame.contentWindow.postMessage({ studio:true, type:'sync', tiles: state.PROJECTS.map(p => ({ id:p.id, title:p.title, meta:meta(p), bg:p.bg, imgSrc:heroSrc(p) })) }, '*'); }
@@ -357,6 +367,10 @@ function select(id){
   $('#f_caption').value = p.caption || '';
   $('#f_desc').value = p.desc || '';
   $('#f_tags').value = p.tags || '';
+  $('#f_headline').value = p.headline || '';
+  $('#f_seoTitle').value = p.seoTitle || '';
+  $('#f_seoDesc').value = p.seoDesc || '';
+  $('#f_hidden').checked = !!p.hidden;
   $('#f_bg').value = toHex(p.bg); $('#bg_hex').textContent = p.bg || '';
   $('#f_fg').value = toHex(p.fg); $('#fg_hex').textContent = p.fg || '';
   const a = state.ASSETS[p.id] || {};
@@ -691,6 +705,22 @@ function syncFeatures(){
     knobs.appendChild(row);
   }
   box.appendChild(knobs);
+  // the site's colours: a picker each, and Reset back to as designed
+  if(fx.colours){
+    const cw = document.createElement('div'); cw.style.cssText = 'padding:12px 0 8px;border-bottom:1px solid var(--line)';
+    cw.innerHTML = '<p class="note" style="margin:0 0 8px">Site colours</p>';
+    for(const [key, label, base] of fx.colours){
+      const row = document.createElement('label'); row.className = 'ctl';
+      row.innerHTML = '<span></span><input type="color" style="width:48px;height:26px;border:0;background:none;padding:0" /><button type="button" class="btn" style="padding:4px 8px"></button>';
+      row.querySelector('span').textContent = label;
+      const inp = row.querySelector('input'), b = row.querySelector('button');
+      const show = ()=>{ inp.value = state.FEATURES[key] || base; b.textContent = state.FEATURES[key] ? 'Reset' : 'As designed'; };
+      const put = v => { state.FEATURES[key] = v; show(); setDirty(true); const live = frame.contentWindow.siteFeatures; if(live) live.apply(state.FEATURES); };
+      inp.addEventListener('input', ()=> put(inp.value)); b.addEventListener('click', e=>{ e.preventDefault(); put(''); });
+      show(); cw.appendChild(row);
+    }
+    box.appendChild(cw);
+  }
   for(const [key, label, note] of fx.list){
     const row = document.createElement('label'); row.className = 'fx';
     row.innerHTML = '<span><b></b><i style="font-style:normal"></i></span><input type="checkbox" role="switch" />';
@@ -748,6 +778,14 @@ function bindField(sel, key, {onInput}={}){
 bindField('#f_title','title'); bindField('#f_client','client'); bindField('#f_year','year');
 bindField('#f_category','category'); bindField('#f_caption','caption');
 bindField('#f_desc','desc'); bindField('#f_tags','tags');
+$('#f_hidden').addEventListener('change', e=>{
+  const p = byId[selId]; if(!p) return;
+  if(e.target.checked) p.hidden = true; else delete p.hidden;
+  setDirty(true);
+  const c = frame.contentDocument && frame.contentDocument.querySelector('.card[data-id="' + CSS.escape(p.id) + '"]');
+  if(c) c.classList.toggle('studio-hidden', !!p.hidden);
+});
+bindField('#f_headline','headline'); bindField('#f_seoTitle','seoTitle'); bindField('#f_seoDesc','seoDesc');
 bindField('#f_bg','bg',{ onInput:(p,v)=>{ $('#bg_hex').textContent=v; } });
 bindField('#f_fg','fg',{ onInput:(p,v)=>{ $('#fg_hex').textContent=v; } });
 
@@ -776,6 +814,7 @@ function renderGallery(id){
     });
     gal.appendChild(cell);
   });
+  if(pagePid() === id) pushBlocks();
 }
 
 // ── image upload ──
@@ -815,6 +854,7 @@ addEventListener('message', e=>{
   const d = e.data || {}; if(!d.studio) return;
   if(d.type==='select'){ select(d.id); }
   if(d.type==='reorder'){ applyOrder(d.order); }
+  if(d.type && d.type.startsWith('blocks')) onBlocks(d);
   if(d.type==='gal' && state && Array.isArray(state.GALLERY[d.id])){
     // the project page's grid: new order and column spans
     const list = state.GALLERY[d.id], at = f => { const i = d.order.indexOf(f); return i < 0 ? 1e9 : i; };
@@ -824,6 +864,47 @@ addEventListener('message', e=>{
   }
   if(d.type==='ready'){ if(selId) frame.contentWindow.postMessage({studio:true,type:'reselect',id:selId},'*'); }
 });
+// ── project-page blocks: the page draws them, Studio keeps them ──
+let BL = null;
+const blocksMod = () => BL ? Promise.resolve(BL) : import('/editor/blocks.mjs').then(m => BL = m);
+const pagePid = () => (framePage.match(/^\/work\/([a-z0-9-]+)\.html$/) || [])[1];
+async function pushBlocks(){
+  const id = pagePid(); if(!id || !state) return;
+  const m = await blocksMod();
+  frame.contentWindow.postMessage({ studio:true, type:'blocks-data', id, blocks: m.merge(state.BLOCKS && state.BLOCKS[id], state.GALLERY[id] || []) }, '*');
+}
+async function onBlocks(d){
+  if(!state || !d.id) return;
+  state.BLOCKS = state.BLOCKS || {};
+  if(d.type === 'blocks-hello') return pushBlocks();
+  if(d.type === 'blocks'){ state.BLOCKS[d.id] = d.blocks; setDirty(true); return; }
+  if(d.type === 'blocks-drop-file'){
+    const g = state.GALLERY[d.id]; if(g){ const i = g.findIndex(m => m.file === d.file); if(i >= 0){ g.splice(i, 1); setDirty(true); if(selId === d.id) renderGallery(d.id); } }
+    return;
+  }
+  if(d.type === 'blocks-upload'){
+    const pick = document.createElement('input'); pick.type = 'file'; pick.multiple = true; pick.accept = 'image/*,video/*';
+    pick.onchange = async ()=>{
+      const m = await blocksMod();
+      const blocks = m.merge(state.BLOCKS[d.id], state.GALLERY[d.id] || []), b = blocks[d.bi];
+      if(!b || b.t !== 'images') return;
+      busy(true);
+      try{
+        for(const file of pick.files){
+          $('#busy').textContent = /^video\//.test(file.type) ? 'Compressing video…' : 'Adding image…';
+          const out = await (await fetch('/api/upload?' + new URLSearchParams({ id:d.id, slot:'m', name:file.name }), { method:'POST', body:file })).json();
+          if(out.error) throw new Error(out.error);
+          const item = { file:out.file, kind:out.kind, w:out.w, h:out.h };
+          (state.GALLERY[d.id] = state.GALLERY[d.id] || []).push({ ...item });
+          b.items.push({ ...item, span: 1 });
+        }
+      }catch(e){ toast('Could not add that: ' + e.message, true); }
+      finally{ busy(false); $('#busy').textContent = 'Working…'; }
+      state.BLOCKS[d.id] = blocks; setDirty(true); if(selId === d.id) renderGallery(d.id); pushBlocks();
+    };
+    pick.click();
+  }
+}
 function applyOrder(order){
   // reorder PROJECTS to match the dropped sequence (keeps the others' relative order)
   const pos = {}; order.forEach((id,i)=> pos[id]=i);
@@ -849,7 +930,7 @@ async function save(){
   busy(true);
   try{
     const r = await fetch('/api/save', { method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ PROJECTS:state.PROJECTS, ASSETS:state.ASSETS, GALLERY:state.GALLERY, FEATURES:state.FEATURES, TYPE:state.TYPE, STICKERS:state.STICKERS, rev:state.rev }) });
+      body: JSON.stringify({ PROJECTS:state.PROJECTS, ASSETS:state.ASSETS, GALLERY:state.GALLERY, FEATURES:state.FEATURES, TYPE:state.TYPE, STICKERS:state.STICKERS, BLOCKS:state.BLOCKS, rev:state.rev }) });
     const out = await r.json();
     if(out.rev) state.rev = out.rev;
     if(out.error){ toast('Save failed: '+out.error, true); return; }
