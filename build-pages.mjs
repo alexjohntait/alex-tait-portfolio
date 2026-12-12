@@ -84,14 +84,17 @@ function rowHTML(row, title, start) {
   const one = row.length === 1;
   return `<div class="cs-row${one ? ' solo' : ''}">` + row.map((m, k) => {
     const ar = m.w && m.h ? m.w / m.h : null;
-    const style = ar ? ` style="--ar:${m.w} / ${m.h}; --f:${ar.toFixed(4)}"` : '';
+    const style = ar ? ` style="--ar:${m.w} / ${m.h}; --f:${ar.toFixed(4)}; --nw:${m.w}px"` : '';
     return `<figure class="cs-fig${ar ? '' : ' free'}${ar && ar < 1.2 ? ' tall' : ''}"${style}>${media(m, `${title}, image ${start + k}`)}</figure>`;
   }).join('') + `</div>`;
 }
 
 // extra rules for the case study, on top of the home page's own
 const EXTRA_CSS = `
-  .cs { padding: clamp(36px, 5vw, 80px) var(--gx) 0; }
+  .cs { padding: clamp(36px, 5vw, 80px) var(--gx) 0; max-width: calc(1240px + 2 * var(--gx)); margin-inline: auto; }
+  /* never shown wider than the file itself, so nothing is blown up past its
+     own pixels; smaller pieces sit centred at their real size */
+  .cs-lead:not(.tall) .cs-hero, .cs-row.solo .cs-fig:not(.tall) { width: min(100%, var(--nw, 100%)); margin-inline: auto; }
 
   /* the title at display size, then the work, then what it was: the facts
      and the words on a two-part measure under the hero, so the piece is the
@@ -131,9 +134,9 @@ const EXTRA_CSS = `
     gap: clamp(28px, 5vw, 96px); align-items: end;
     margin-bottom: clamp(48px, 7vw, 120px);
   }
-  .cs-lead.tall .cs-hero { width: min(58vw, calc(86svh * var(--f))); }
+  .cs-lead.tall .cs-hero { width: min(58vw, calc(86svh * var(--f)), var(--nw, 100vw)); }
   .cs-lead.tall .cs-intro { grid-template-columns: 1fr; margin: 0; }
-  .cs-row.solo .cs-fig.tall { width: min(100%, calc(86svh * var(--f))); margin: 0 auto; }
+  .cs-row.solo .cs-fig.tall { width: min(100%, calc(80svh * var(--f)), var(--nw, 100%)); margin: 0 auto; }
   /* below a laptop there is no width to share: the hero takes the measure
      and the words go under it, as they do for a landscape one */
   @media (max-width: 1000px) {
@@ -147,7 +150,8 @@ const EXTRA_CSS = `
   .cs-fig.free img, .cs-fig.free video { height: auto; }
   .cs-gal { display: grid; gap: clamp(12px, 1.6vw, 28px); }
   .cs-row { display: flex; gap: clamp(12px, 1.6vw, 28px); align-items: flex-start; }
-  .cs-row .cs-fig { flex: var(--f, 1) 1 0; min-width: 0; aspect-ratio: var(--ar, auto); }
+  .cs-row .cs-fig { flex: var(--f, 1) 1 0; min-width: 0; max-width: var(--nw, none); aspect-ratio: var(--ar, auto); }
+  .cs-row { justify-content: center; }
   .cs-row.solo .cs-fig { flex: none; width: 100%; }
 
   /* the way on: the next piece in the grid's own order, big enough to be
@@ -197,6 +201,36 @@ const EXTRA_CSS = `
     .cs-title, .cs-intro, .cs-hero { animation: none; }
     .cs-next-t, .cs-foot a { transition: none; }
   }
+
+  /* ── sized to the window ──
+     The hero is never taller than three-quarters of the window and the words
+     always sit under it on the full measure, never squeezed beside it. The
+     rest of the work sits on a three-column grid; each piece spans one, two
+     or three columns, set (and dragged into order) in Studio. Click any piece
+     to see it large. */
+  .cs-lead, .cs-lead.tall { display: block; margin-bottom: 0; }
+  .cs-lead .cs-hero, .cs-lead.tall .cs-hero {
+    width: min(100%, var(--nw, 100%), calc(min(75svh, 100svh - 300px) * var(--f, 1.5))); margin-inline: 0; }
+  .cs-lead .cs-intro, .cs-lead.tall .cs-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); margin: clamp(40px, 5vw, 80px) 0 clamp(48px, 6vw, 100px); }
+  .cs-gal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 28px); align-items: start; columns: auto; }
+  .cs-gal .cs-fig { display: block; width: 100%; max-width: none; margin: 0; aspect-ratio: var(--ar, auto); grid-column: span 1; }
+  .cs-gal .cs-fig.s2 { grid-column: span 2; }
+  .cs-gal .cs-fig.s3 { grid-column: 1 / -1; }
+  /* whatever its span, a piece is never taller than the window: a portrait set
+     wide is held to the height of the screen and centred in its space */
+  .cs-gal .cs-fig { max-width: calc(88svh * var(--f, 10)); justify-self: center; }
+  .cs-fig img, .cs-hero img { cursor: zoom-in; }
+  @media (max-width: 1000px) {
+    .cs-gal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cs-gal .cs-fig.s2, .cs-gal .cs-fig.s3 { grid-column: 1 / -1; }
+  }
+  @media (max-width: 760px) { .cs-lead .cs-intro, .cs-lead.tall .cs-intro { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .cs-gal { grid-template-columns: 1fr; } }
+  .cs-lb { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 4vmin;
+    background: color-mix(in srgb, var(--bg, #fff) 94%, transparent); cursor: zoom-out; opacity: 0; transition: opacity .2s ease; }
+  .cs-lb.in { opacity: 1; }
+  .cs-lb img { max-width: 92vw; max-height: 92svh; width: auto; height: auto; border-radius: var(--r); object-fit: contain; }
 `;
 
 fs.mkdirSync('work', { recursive: true });
@@ -214,7 +248,8 @@ for (const p of PROJECTS) {
   if (!hero.w) Object.assign(hero, await dims(hero.kind === 'video' ? `images/posters/${p.id}.jpg` : `images/${hero.file}`));
   const heroAr = hero.w && hero.h ? hero.w / hero.h : null;
   const heroStill = hero.kind === 'video' ? `posters/${p.id}.jpg` : hero.file;
-  const rest = (GALLERY[p.id] || []).filter(m => m.file);
+  const rest = (GALLERY[p.id] || []).filter(m => m.file).map(m => ({ ...m }));
+  for (const m of rest) if (!m.w && m.kind !== 'video') Object.assign(m, await dims('images/' + m.file));
 
 
   const catList = String(p.category || '').split(',').map(s => s.trim()).filter(Boolean).map(cap);
@@ -250,7 +285,12 @@ for (const p of PROJECTS) {
   ].filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
 
   let n = 2;
-  const gallery = rows(rest).map(r => { const h = rowHTML(r, p.title, n); n += r.length; return h; }).join('\n    ');
+  const gallery = rest.map(m => {
+    const ar = m.w && m.h ? m.w / m.h : null;
+    const span = [1, 2, 3].includes(m.span) ? m.span : (ar && ar >= 1.6 ? 3 : ar && ar >= 1.2 ? 2 : 1);
+    const style = ar ? ` style="--ar:${m.w} / ${m.h}; --f:${ar.toFixed(4)}"` : '';
+    return `<figure class="cs-fig s${span}" data-file="${esc(m.file)}"${style}>${media(m, `${p.title}, image ${n++}`)}</figure>`;
+  }).join('\n    ');
 
   const heroMedia = hero.kind === 'video'
     ? `<video src="../images/${hero.file}#t=0.1" poster="../images/${heroStill}" muted loop playsinline preload="auto" data-auto aria-label="${esc(p.title)}"></video>`
@@ -291,17 +331,17 @@ ${JSON.stringify(jsonld, null, 2)}
 </head>
 <body style="--pb:${esc(p.bg || '#eee')}">
 
-<div class="name"><a href="${home}" id="name-link" aria-label="Alex Tait — back to ${groupName}"><img src="../assets/signature.gif" alt="Alex Tait" /></a></div>
+<div class="name"><a href="../index.html" id="name-link" aria-label="Alex Tait — home"><img src="../assets/signature.gif" alt="Alex Tait" /></a></div>
 
 <header>
-  <a class="menu-btn pagelink" id="page-link" href="${home}"><span>${groupName}</span></a>
+  <a class="menu-btn pagelink" id="page-link" href="${group === 'work' ? '../sketchbook.html' : '../index.html'}"><span>${group === 'work' ? 'Sketchbook' : 'Work'}</span></a>
   <button class="menu-btn" id="menu-btn" aria-label="Information and menu" aria-expanded="false"><span>Info</span></button>
 </header>
 
 <main class="cs">
   <h1 class="cs-title">${esc(p.title)}</h1>
   <div class="cs-lead${heroAr && heroAr < 1.2 ? ' tall' : ''}">
-    <figure class="cs-hero"${heroAr ? ` style="--ar:${hero.w} / ${hero.h}; --f:${heroAr.toFixed(4)}"` : ''}>${heroMedia}</figure>
+    <figure class="cs-hero"${heroAr ? ` style="--ar:${hero.w} / ${hero.h}; --f:${heroAr.toFixed(4)}; --nw:${hero.w}px"` : ''}>${heroMedia}</figure>
     <div class="cs-intro">
       <dl class="cs-facts">${facts}</dl>
       ${desc ? `<p class="cs-desc">${esc(desc)}</p>` : ''}
@@ -379,12 +419,29 @@ addEventListener('pageshow', e => { if (e.persisted) document.body.classList.rem
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (document.getElementById('aboutwrap').classList.contains('open')) return;
+  if (document.querySelector('.cs-lb')) return;   /* a piece is open large: Esc closes that instead */
   if (e.key === 'ArrowRight') location.href = '${next.id}.html';
   else if (e.key === 'ArrowLeft') location.href = '${prev.id}.html';
   else if (e.key === 'Escape') location.href = '${home}';
 });
 
 ${ALIGN}
+</script>
+<script>
+/* click a piece to see it as large as the window allows; click or Esc to close */
+(() => {
+  let lb = null;
+  const close = () => { if (!lb) return; const l = lb; lb = null; l.classList.remove('in'); setTimeout(() => l.remove(), 200); };
+  document.addEventListener('click', e => {
+    const img = e.target.closest && e.target.closest('.cs-fig img, .cs-hero img');
+    if (lb) { close(); return; }
+    if (!img) return;
+    lb = document.createElement('div'); lb.className = 'cs-lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-label', img.alt);
+    const big = new Image(); big.src = img.currentSrc || img.src; big.alt = img.alt; lb.appendChild(big);
+    document.body.appendChild(lb); requestAnimationFrame(() => lb && lb.classList.add('in'));
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && lb) { e.stopImmediatePropagation(); close(); } }, true);
+})();
 </script>
 <script src="/features.js"></script>
 </body>

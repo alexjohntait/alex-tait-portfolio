@@ -299,6 +299,53 @@ const BRIDGE = `
 (function(){
   document.body.classList.add('studio');
   var grid = document.getElementById('grid');
+  // project pages: the gallery is a 3-column grid. Drag pieces to reorder,
+  // and use the 1 / 2 / 3 buttons on each to set how many columns it spans.
+  var gal = document.querySelector('.cs-gal');
+  if(gal){
+    var pid = location.pathname.split('/').pop().replace(/\\.html$/, '');
+    var st = document.createElement('style');
+    st.textContent = '.cs-gal .cs-fig{position:relative;cursor:grab;outline:2px solid transparent;outline-offset:3px;transition:outline-color .12s}' +
+      '.cs-gal .cs-fig:hover{outline-color:#ff4a1d}.cs-gal .cs-fig.sd{opacity:.35}.cs-gal .cs-fig.so{outline:2px dashed #1a73e8}' +
+      '.cs-gal .cs-fig img{cursor:grab!important}' +
+      '.studio-span{position:absolute;top:10px;right:10px;display:flex;gap:2px;padding:3px;border-radius:8px;background:rgba(20,20,24,.85);opacity:0;transition:opacity .12s;z-index:5}' +
+      '.cs-fig:hover .studio-span{opacity:1}.studio-span button{width:26px;height:24px;border:0;border-radius:5px;background:none;color:#fff;font:600 12px/1 system-ui;cursor:pointer}' +
+      '.studio-span button.on{background:#ff4a1d}.studio-span span{color:#aaa;font:11px/24px system-ui;padding:0 5px}';
+    document.head.appendChild(st);
+    var figs = function(){ return [].slice.call(gal.querySelectorAll('.cs-fig[data-file]')); };
+    var spanOf = function(f){ return f.classList.contains('s3') ? 3 : f.classList.contains('s2') ? 2 : 1; };
+    var send = function(){
+      var spans = {}; figs().forEach(function(f){ spans[f.dataset.file] = spanOf(f); });
+      parent.postMessage({ studio:true, type:'gal', id:pid, order:figs().map(function(f){ return f.dataset.file; }), spans:spans }, '*');
+    };
+    var paint = function(f){ [].forEach.call(f.querySelectorAll('.studio-span button'), function(b){ b.classList.toggle('on', +b.dataset.n === spanOf(f)); }); };
+    figs().forEach(function(f){
+      f.draggable = true;
+      var bar = document.createElement('div'); bar.className = 'studio-span'; bar.innerHTML = '<span>Columns</span>';
+      [1,2,3].forEach(function(n){
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.dataset.n = n; b.title = 'Span ' + n + ' column' + (n > 1 ? 's' : '');
+        b.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); f.classList.remove('s1','s2','s3'); f.classList.add('s' + n); paint(f); send(); });
+        bar.appendChild(b);
+      });
+      f.appendChild(bar); paint(f);
+    });
+    gal.addEventListener('click', function(e){ if(!e.target.closest('.studio-span')){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    var gd = null;
+    gal.addEventListener('dragstart', function(e){ gd = e.target.closest && e.target.closest('.cs-fig'); if(!gd) return; gd.classList.add('sd'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', gd.dataset.file); }catch(_){} });
+    gal.addEventListener('dragover', function(e){
+      if(!gd) return; e.preventDefault();
+      var o = e.target.closest && e.target.closest('.cs-fig');
+      figs().forEach(function(f){ f.classList.remove('so'); });
+      if(o && o !== gd) o.classList.add('so');
+    });
+    gal.addEventListener('drop', function(e){
+      if(!gd) return; e.preventDefault();
+      var o = e.target.closest && e.target.closest('.cs-fig');
+      figs().forEach(function(f){ f.classList.remove('so'); });
+      if(o && o !== gd){ var r = o.getBoundingClientRect(); gal.insertBefore(gd, (e.clientX - r.left) / r.width > .5 ? o.nextSibling : o); send(); }
+    });
+    gal.addEventListener('dragend', function(){ if(gd) gd.classList.remove('sd'); gd = null; figs().forEach(function(f){ f.classList.remove('so'); }); });
+  }
   if(!grid) return;
   function ids(){ return [].slice.call(grid.querySelectorAll('.card[data-id]:not([hidden])')).map(function(c){return c.dataset.id;}); }
   // select (capture, so it beats the card's own navigation handler)

@@ -388,7 +388,12 @@ function syncStickers(){
     onChange: (id, patch) => { const s = stk(id); if(!s) return; Object.assign(s, patch); setDirty(true); drawStickers();
       if('mode' in patch || 'after' in patch) setTimeout(syncStickers); } });
 }
-frame.addEventListener('load', ()=>{ syncStickers(); drawStickers(); });
+frame.addEventListener('load', ()=>{
+  syncStickers(); drawStickers();
+  // on a project page, that project is the one being edited
+  const m = framePage.match(/^\/work\/([a-z0-9-]+)\.html$/);
+  if(m && state && state.PROJECTS.some(p => p.id === m[1]) && selId !== m[1]) select(m[1]);
+});
 function stkKnob(box, s, key, label, lo, hi, by, rest, fmt){
   const row = document.createElement('label'); row.className = 'ctl';
   row.innerHTML = '<span></span><input type="range" title="Double-click to go back" /><output></output>';
@@ -810,6 +815,13 @@ addEventListener('message', e=>{
   const d = e.data || {}; if(!d.studio) return;
   if(d.type==='select'){ select(d.id); }
   if(d.type==='reorder'){ applyOrder(d.order); }
+  if(d.type==='gal' && state && Array.isArray(state.GALLERY[d.id])){
+    // the project page's grid: new order and column spans
+    const list = state.GALLERY[d.id], at = f => { const i = d.order.indexOf(f); return i < 0 ? 1e9 : i; };
+    list.sort((a, b) => at(a.file) - at(b.file));
+    for(const m of list) if(d.spans[m.file]) m.span = d.spans[m.file];
+    setDirty(true); if(selId === d.id) renderGallery(d.id);
+  }
   if(d.type==='ready'){ if(selId) frame.contentWindow.postMessage({studio:true,type:'reselect',id:selId},'*'); }
 });
 function applyOrder(order){
