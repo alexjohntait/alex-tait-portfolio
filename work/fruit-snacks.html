@@ -185,7 +185,7 @@
   }
   /* a landscape piece earns the width; never on one column, where spanning
      two would simply overflow */
-  @media (min-width: 621px) { .card.wide { grid-column: span 2; } }
+  @media (min-width: 621px) { .card.wide { grid-column: span 2; } .card.full { grid-column: 1 / -1; } }
 
   .card .shot {
     display: block; position: relative; overflow: hidden;
@@ -670,11 +670,11 @@
     <section class="cb cb-images" data-bi="0"><div class="cs-gal g3"><figure class="cs-fig s1" data-file="fruit-snacks-m1.png" data-k="0" style="--ar:8193 / 8124; --f:1.0085"><div class="cs-m"><img src="../images/fruit-snacks-m1.png" srcset="../images/r/fruit-snacks-m1-800.webp 800w, ../images/r/fruit-snacks-m1-1600.webp 1600w, ../images/fruit-snacks-m1.png 8193w" sizes="(max-width: 560px) 92vw, (max-width: 1000px) 46vw, 410px" alt="Fruit Snacks, image 2" width="8193" height="8124" loading="lazy" decoding="async" /></div></figure><figure class="cs-fig s2" data-file="fruit-snacks-m2.jpg" data-k="1" style="--ar:2500 / 1666; --f:1.5006"><div class="cs-m"><img src="../images/fruit-snacks-m2.jpg" alt="Fruit Snacks, image 3" width="2500" height="1666" loading="lazy" decoding="async" /></div></figure><figure class="cs-fig s1" data-file="fruit-snacks-m3.png" data-k="2" style="--ar:2500 / 2100; --f:1.1905"><div class="cs-m"><img src="../images/fruit-snacks-m3.png" srcset="../images/r/fruit-snacks-m3-800.webp 800w, ../images/r/fruit-snacks-m3-1600.webp 1600w, ../images/fruit-snacks-m3.png 2500w" sizes="(max-width: 560px) 92vw, (max-width: 1000px) 46vw, 410px" alt="Fruit Snacks, image 4" width="2500" height="2100" loading="lazy" decoding="async" /></div></figure></div></section>
   </div>
 
-  <a class="cs-next" href="clear.html" style="--pb:#f7b59b">
-    <span><span class="cs-next-k">Next project</span><span class="cs-next-t">CLEAR</span></span>
+  <a class="cs-next" href="urban-living.html" style="--pb:#f57e2e">
+    <span><span class="cs-next-k">Next project</span><span class="cs-next-t">Urban Living</span></span>
   </a>
   <footer class="cs-foot">
-    <a href="thinkartfully.html">← ThinkArtfully</a>
+    <a href="hiit-workout.html">← HIIT Workout</a>
     <a href="../index.html">All work</a>
   </footer>
 </main>
@@ -761,8 +761,8 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (document.getElementById('aboutwrap').classList.contains('open')) return;
   if (document.querySelector('.cs-lb')) return;   /* a piece is open large: Esc closes that instead */
-  if (e.key === 'ArrowRight') location.href = 'clear.html';
-  else if (e.key === 'ArrowLeft') location.href = 'thinkartfully.html';
+  if (e.key === 'ArrowRight') location.href = 'urban-living.html';
+  else if (e.key === 'ArrowLeft') location.href = 'hiit-workout.html';
   else if (e.key === 'Escape') location.href = '../index.html';
 });
 

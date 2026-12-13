@@ -451,7 +451,8 @@ const server = http.createServer(async (req, res) => {
       try {
         await pipeline(req, fs.createWriteStream(tmp));
         // always a fresh name, so an older version can still be restored
-        return json(res, { ok: true, ...await prepare(tmp, ext, path.join(IMAGES, id + '-' + slot + Date.now().toString(36)), slot === 's') });
+        const before = fs.statSync(tmp).size, out = await prepare(tmp, ext, path.join(IMAGES, id + '-' + slot + Date.now().toString(36)), slot === 's');
+        return json(res, { ok: true, ...out, before, after: fs.statSync(path.join(IMAGES, out.file)).size });
       } catch (e) { return json(res, { error: e.message }, 500); }
       finally { fs.rmSync(tmp, { force: true }); }
     }

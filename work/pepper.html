@@ -181,7 +181,7 @@
   }
   /* a landscape piece earns the width; never on one column, where spanning
      two would simply overflow */
-  @media (min-width: 621px) { .card.wide { grid-column: span 2; } }
+  @media (min-width: 621px) { .card.wide { grid-column: span 2; } .card.full { grid-column: 1 / -1; } }
 
   .card .shot {
     display: block; position: relative; overflow: hidden;

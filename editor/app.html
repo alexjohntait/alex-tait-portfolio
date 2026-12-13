@@ -155,6 +155,7 @@
   <button class="btn ghost" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>↶</button>
   <button class="btn ghost" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
   <button class="btn ghost" id="history">History</button>
+  <button class="btn ghost" id="share" title="Make a link that shows only the projects you pick">Pitch link</button>
   <button class="btn" id="add" title="Add a new project">+ Add project</button>
   <div class="seg" id="device">
     <button data-d="desktop" class="on">Desktop</button>
@@ -278,6 +279,7 @@
         </div>
 
         <div class="group">
+          <div class="f" style="margin-bottom:12px"><label>Width on the grid</label><select class="sel" id="f_span"><option value="">Automatic (wide pictures take two)</option><option value="1">One column</option><option value="2">Two columns</option><option value="3">Full width</option></select></div>
           <label class="fx" style="padding:0"><span><b>Hide from the site</b>A draft: kept in Studio, but off the grid, its page and the sitemap.</span><input type="checkbox" role="switch" id="f_hidden" /></label>
         </div>
 
@@ -345,8 +347,13 @@ function syncTiles(){ frame.contentWindow.postMessage({ studio:true, type:'sync'
 const undo = ()=> step(past, future), redo = ()=> step(future, past);
 $('#undo').addEventListener('click', undo); $('#redo').addEventListener('click', redo);
 
+/* a draft of unsaved work lives in this browser, so a crash or a closed tab loses nothing */
+const DRAFT = 'studio-draft'; let draftT = 0;
+function keepDraft(){ clearTimeout(draftT); draftT = setTimeout(()=>{ try{ if(dirty) localStorage.setItem(DRAFT, JSON.stringify({ at:Date.now(), rev:state.rev, state:lastSnap })); }catch(_){} }, 700); }
+function dropDraft(){ clearTimeout(draftT); try{ localStorage.removeItem(DRAFT); }catch(_){} }
 function setDirty(d){
   if(d) record();
+  if(d) setTimeout(keepDraft); else dropDraft();
   dirty = d;
   $('#save').disabled = !d;
   $('#dot').className = 'dot ' + (d ? 'dirty' : 'clean');
@@ -368,6 +375,7 @@ function patchTile(p){
 
 // ── load content ──
 async function load(){
+  let draft = null; try{ draft = JSON.parse(localStorage.getItem(DRAFT) || 'null'); }catch(_){}
   const r = await fetch('/api/content');
   state = await r.json();
   if(state.error){ toast('Could not read index.html: '+state.error, true); return; }
@@ -379,6 +387,16 @@ async function load(){
   tyReady.then(()=>{ drawType(); applyType(); });
   drawStickers(); syncStickers();
   $('#statusText').textContent = state.PROJECTS.length + ' projects';
+  offerDraft(draft);
+}
+function offerDraft(d){
+  if(!d || !d.state) return;
+  if(d.rev !== state.rev){ dropDraft(); toast('An old unsaved draft was set aside: the site has changed since', true); return; }
+  dlg.innerHTML = '<h2>Carry on where you left off?</h2><p>Studio kept the changes you hadn\'t saved, from ' + new Date(d.at).toLocaleString('en-GB', { weekday:'short', hour:'2-digit', minute:'2-digit' }) + '.</p><div class="acts"><button class="btn" id="drNo">Throw them away</button><button class="btn primary" id="drYes">Bring them back</button></div>';
+  try{ localStorage.setItem(DRAFT, JSON.stringify(d)); }catch(_){}   /* still there if this tab closes now */
+  $('#drNo').onclick = ()=>{ dropDraft(); dlg.close(); };
+  $('#drYes').onclick = ()=>{ dlg.close(); const saved = lastSnap; past.push(d.state); step(past, future); past = [saved]; future = []; undoButtons(); toast('Draft restored. Save when you\'re ready'); };
+  dlg.showModal();
 }
 async function refreshStatus(){
   try{ const s = await (await fetch('/api/status')).json();
@@ -405,6 +423,7 @@ function select(id){
   $('#f_seoTitle').value = p.seoTitle || '';
   $('#f_seoDesc').value = p.seoDesc || '';
   $('#f_hidden').checked = !!p.hidden;
+  $('#f_span').value = p.span ? String(p.span) : '';
   $('#f_bg').value = toHex(p.bg); $('#bg_hex').textContent = p.bg || '';
   $('#f_fg').value = toHex(p.fg); $('#fg_hex').textContent = p.fg || '';
   const a = state.ASSETS[p.id] || {};
@@ -849,6 +868,17 @@ function bindField(sel, key, {onInput}={}){
 bindField('#f_title','title'); bindField('#f_client','client'); bindField('#f_year','year');
 bindField('#f_category','category'); bindField('#f_caption','caption');
 bindField('#f_desc','desc'); bindField('#f_tags','tags');
+$('#f_span').addEventListener('change', e=>{
+  const p = byId[selId]; if(!p) return;
+  if(e.target.value) p.span = +e.target.value; else delete p.span;
+  setDirty(true);
+  const c = frame.contentDocument && frame.contentDocument.querySelector('.card[data-id="' + CSS.escape(p.id) + '"]');
+  if(c){
+    if(p.span){ c.dataset.span = p.span; c.classList.toggle('wide', p.span === 2); c.classList.toggle('full', p.span === 3); }
+    else { delete c.dataset.span; c.classList.remove('full'); const im = c.querySelector('img'), v = c.querySelector('video'); const w = im ? im.naturalWidth / im.naturalHeight : v ? v.videoWidth / v.videoHeight : 0; c.classList.toggle('wide', w >= 1.6); }
+    frame.contentWindow.dispatchEvent(new Event('resize'));
+  }
+});
 $('#f_hidden').addEventListener('change', e=>{
   const p = byId[selId]; if(!p) return;
   if(e.target.checked) p.hidden = true; else delete p.hidden;
@@ -905,6 +935,9 @@ async function upload(file, slot){
       if(selId===p.id) renderGallery(p.id);
     }
     setDirty(true);
+    if(out.before && out.after){ const mb = n => n > 1048576 ? (n/1048576).toFixed(1)+'MB' : Math.round(n/1024)+'KB';
+      const heavy = out.after > (out.kind==='video' ? 15 : 2.5) * 1048576;
+      toast((heavy ? 'Added, but it is still heavy (' : 'Added: ') + mb(out.before) + ' → ' + mb(out.after) + (heavy ? '). A shorter or smaller file will load faster' : ''), heavy); }
   }catch(e){ toast('Could not add that: '+e.message, true); }
   finally{ busy(false); $('#busy').textContent = 'Working…'; }
 }
@@ -1099,6 +1132,8 @@ $('#publish').addEventListener('click', async ()=>{
   r.notes.forEach(x => ul.append(li(x, 'note')));
   $('#pubMsg').value = 'Update portfolio'; $('#pubYes').disabled = r.problems.length > 0;
   $('#pubNo').onclick = ()=> dlg.close();
+  const see = document.createElement('a'); see.href = '/index.html'; see.target = '_blank'; see.className = 'btn ghost'; see.textContent = 'See it first ↗'; see.style.marginRight = 'auto'; see.style.textDecoration = 'none';
+  dlg.querySelector('.acts').prepend(see);
   $('#pubYes').onclick = async ()=>{
     const message = $('#pubMsg').value; dlg.close(); busy(true);
     try{
@@ -1107,6 +1142,21 @@ $('#publish').addEventListener('click', async ()=>{
       toast('Published. It will be live in a minute or two'); await load();
     }catch(e){ toast(e.message, true); } finally{ busy(false); }
   };
+  dlg.showModal();
+});
+$('#share').addEventListener('click', ()=>{
+  const live = state.PROJECTS.filter(p => !p.hidden);
+  dlg.innerHTML = '<h2>Pitch link</h2><p>Tick the projects to show, in the order you tick them. The link opens your site with only those.</p><div id="pkList" style="max-height:44vh;overflow:auto;display:grid;gap:4px;margin:10px 0"></div><input class="sel" id="pkUrl" readonly style="width:100%" /><div class="acts"><button class="btn" id="pkX">Close</button><button class="btn primary" id="pkCopy" disabled>Copy link</button></div>';
+  const picked = [], box = $('#pkList');
+  const url = ()=> picked.length ? 'https://alexjohntait.com/?for=' + picked.join(',') : '';
+  live.forEach(p=>{ const l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer';
+    const c = document.createElement('input'); c.type = 'checkbox'; const n = document.createElement('b'); n.style.cssText = 'width:18px;color:var(--dim);font-weight:600';
+    c.onchange = ()=>{ const i = picked.indexOf(p.id); if(c.checked && i<0) picked.push(p.id); if(!c.checked && i>=0) picked.splice(i,1);
+      box.querySelectorAll('b').forEach(b => b.textContent = ''); picked.forEach((id,k)=>{ const el = box.querySelector('[data-pid="'+id+'"] b'); if(el) el.textContent = k+1; });
+      $('#pkUrl').value = url(); $('#pkCopy').disabled = !picked.length; };
+    l.dataset.pid = p.id; l.append(c, n, document.createTextNode(p.title + (p.client && p.client!=='Personal' ? ' · '+p.client : ''))); box.append(l); });
+  $('#pkX').onclick = ()=> dlg.close();
+  $('#pkCopy').onclick = async ()=>{ try{ await navigator.clipboard.writeText(url()); toast('Link copied. It works once the site is published'); }catch(_){ $('#pkUrl').select(); } };
   dlg.showModal();
 });
 $('#history').addEventListener('click', async ()=>{

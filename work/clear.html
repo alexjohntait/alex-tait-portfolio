@@ -185,7 +185,7 @@
   }
   /* a landscape piece earns the width; never on one column, where spanning
      two would simply overflow */
-  @media (min-width: 621px) { .card.wide { grid-column: span 2; } }
+  @media (min-width: 621px) { .card.wide { grid-column: span 2; } .card.full { grid-column: 1 / -1; } }
 
   .card .shot {
     display: block; position: relative; overflow: hidden;
@@ -674,7 +674,7 @@
     <span><span class="cs-next-k">Next project</span><span class="cs-next-t">Window Display</span></span>
   </a>
   <footer class="cs-foot">
-    <a href="fruit-snacks.html">← Fruit Snacks</a>
+    <a href="thinkartfully.html">← ThinkArtfully</a>
     <a href="../index.html">All work</a>
   </footer>
 </main>
@@ -762,7 +762,7 @@ addEventListener('keydown', e => {
   if (document.getElementById('aboutwrap').classList.contains('open')) return;
   if (document.querySelector('.cs-lb')) return;   /* a piece is open large: Esc closes that instead */
   if (e.key === 'ArrowRight') location.href = 'window-display.html';
-  else if (e.key === 'ArrowLeft') location.href = 'fruit-snacks.html';
+  else if (e.key === 'ArrowLeft') location.href = 'thinkartfully.html';
   else if (e.key === 'Escape') location.href = '../index.html';
 });
 

@@ -1,6 +1,6 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
-window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":60,"cols":1,"zoom":103,"logo":100,"magnet":false,"peel":false,"night":false,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"filters":true,"drift":0,"accent":"#4258f4","ink":"","paper":"#f7f7f7"};
+window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":30,"cols":1,"zoom":103,"logo":65,"magnet":false,"peel":false,"night":false,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"filters":true,"nosketch":true,"drift":45,"accent":"#4258f4","ink":"","paper":"#f7f7f7"};
 window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":1.5,"bg":"#f2f2f2","fg":"#3300ff","align":"left","html":"<div data-at=\"1\" data-w=\"2\">Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of <b>Netflix, Apple, Google</b> and <b>Adidas</b> to bring campaigns a human touch.</div>","tcols":3,"tgap":1.5,"mode":"grid","after":"offline-dating","cols":2},{"id":"smxjn73jz","page":"index","x":46.2,"y":68.1,"w":16,"rot":0,"par":0,"z":"front","phones":false,"pin":"t:tmxjhju13","px":0.699,"py":0,"pw":0.275,"src":"images/sticker-smxjn73js.gif"}];
 
 (() => {
@@ -30,6 +30,7 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     ['secret', 'Secret code',     'Type “alex” anywhere for a surprise.'],
     ['rough',  'Hand-drawn frames', 'A wobbly pen line around each piece of work.'],
     ['filters', 'Filters',        'A row of categories above the grid, to show just one kind of work.'],
+    ['nosketch', 'Hide the Sketchbook', 'Takes the Sketchbook link off every page, and sends anyone who visits it to the home page. Studio can still open it.'],
   ];
   /* the site's own colours; empty means as designed */
   const COLOURWAYS = [
@@ -437,17 +438,23 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
   const g3 = document.createElement('style');
   g3.textContent = `
     .grid > .card { translate: var(--mx, 0px) calc(var(--my, 0px) + var(--dy, 0px)); }
-    .fx-filterbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 clamp(18px, 2vw, 30px); }   /* the grid's own container already holds the margin */
-    .fx-filterbar button { border: 1.5px solid color-mix(in srgb, var(--ink) 22%, transparent); background: none; color: var(--ink);
-      font: 500 14px/1 var(--sans, system-ui); padding: 9px 15px; border-radius: 99px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
-    .fx-filterbar button:hover { border-color: var(--ink); }
-    @media (max-width: 620px) {
-      .fx-filterbar { flex-wrap: nowrap; gap: 5px; overflow-x: auto; scrollbar-width: none; }
-      .fx-filterbar::-webkit-scrollbar { display: none; }
-      .fx-filterbar button { flex: 0 0 auto; font-size: 12.5px; padding: 7px 11px; }
-    }
-    .fx-filterbar button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-    .grid > .card.fx-out { display: none !important; }
+    /* a segmented control, as on apple.com: one grey track, plain labels,
+       and a dark pill that slides to the chosen one */
+    @media (min-width: 621px) { .fx-filterbar { display: flex; justify-content: flex-end; } }
+    html.fx-nosketch a[href$="sketchbook.html"] { display: none !important; }
+    .fx-filterbar { padding: 0 0 clamp(18px, 2vw, 30px); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .fx-filterbar::-webkit-scrollbar { display: none; }
+    .fx-seg { position: relative; display: inline-flex; padding: 4px; border-radius: 99px;
+      background: color-mix(in srgb, var(--ink) 7%, var(--paper)); isolation: isolate; }
+    .fx-seg-i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 99px; background: var(--ink);
+      transition: translate .38s cubic-bezier(.3,.7,.2,1), width .38s cubic-bezier(.3,.7,.2,1); }
+    .fx-seg button { flex: 0 0 auto; border: 0; background: none; color: var(--ink); cursor: pointer; white-space: nowrap;
+      font: 500 14px/1 var(--sans, system-ui); letter-spacing: -0.01em; padding: 10px 18px; border-radius: 99px; transition: color .3s; }
+    .fx-seg button:not([aria-pressed="true"]):hover { color: color-mix(in srgb, var(--ink) 60%, transparent); }
+    .fx-seg button[aria-pressed="true"] { color: var(--paper); }
+    .fx-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 620px) { .fx-seg { padding: 3px; } .fx-seg-i { top: 3px; bottom: 3px; } .fx-seg button { font-size: 12.5px; padding: 8px 12px; } }
+    @media (prefers-reduced-motion: reduce) { .fx-seg-i { transition: none; } }    .grid > .card.fx-out { display: none !important; } html.fx-pitch .fx-stk, html.fx-pitch .grid > .fx-tcard { display: none !important; }
   `;
   document.head.appendChild(g3);
   let colsAt = null, pTick = 0;
@@ -479,37 +486,85 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
   function setFilters(on) {
     const grid = document.getElementById('grid');
     if (!on || !grid) { if (bar) { bar.remove(); bar = null; } document.querySelectorAll('.fx-out').forEach(c => c.classList.remove('fx-out')); return; }
-    if (bar) return;
+    if (bar || grid.dataset.pitch) return;
     const cards = [...grid.querySelectorAll('.card[data-id]')];
     const count = {};
     for (const c of cards) for (const k of String(c.dataset.cats || '').split(',').map(s => s.trim()).filter(s => s && s !== 'personal')) count[k] = (count[k] || 0) + 1;
     const cats = Object.keys(count).filter(k => count[k] >= 2).sort((a, b) => count[b] - count[a]);
     if (cats.length < 2) return;
     bar = document.createElement('div'); bar.className = 'fx-filterbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Show only');
+    const seg = document.createElement('div'); seg.className = 'fx-seg'; bar.appendChild(seg);
+    const ind = document.createElement('i'); ind.className = 'fx-seg-i'; ind.setAttribute('aria-hidden', 'true'); seg.appendChild(ind);
+    const slide = () => { const on = seg.querySelector('[aria-pressed="true"]'); if (!on) return; ind.style.width = on.offsetWidth + 'px'; ind.style.translate = on.offsetLeft + 'px 0'; };
+    addEventListener('resize', slide); if (document.fonts) document.fonts.ready.then(slide);
     const pick = k => {
-      for (const b of bar.children) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+      for (const b of seg.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.k === k));
+      slide();
       for (const c of grid.querySelectorAll(':scope > .card')) {
         const own = String(c.dataset.cats || '').split(',').map(s => s.trim());
         c.classList.toggle('fx-out', !!k && (!c.dataset.id || !own.includes(k)));
       }
       colsAt = null; dispatchEvent(new Event('resize'));
+      /* the address remembers it, so alexjohntait.com/#animation is a link */
+      if (!/[?&]edit=1\b/.test(location.search)) history.replaceState(null, '', location.pathname + location.search + (k ? '#' + k : ''));
     };
     for (const k of ['', ...cats]) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k;
       b.textContent = k ? (CAT_NAMES[k] || k.charAt(0).toUpperCase() + k.slice(1)) : 'All';
       b.setAttribute('aria-pressed', String(!k)); b.onclick = () => pick(k);
-      bar.appendChild(b);
+      seg.appendChild(b);
     }
+    /* arrow keys move along the bar */
+    seg.addEventListener('keydown', e => {
+      const bs = [...seg.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+      if (i < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? bs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + bs.length) % bs.length;
+      bs[j].focus(); bs[j].click();
+    });
     grid.before(bar);
+    const fromLink = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    if (cats.includes(fromLink)) pick(fromLink);
+    /* on wider screens the bar sits up beside the logo, right-aligned to the
+       grid, its foot level with the logo's, and the grid rises into the space */
+    const lift = () => {
+      if (!bar) return;
+      bar.style.marginTop = ''; bar.style.marginBottom = '';
+      const logo = document.querySelector('#name img');
+      if (!logo || innerWidth <= 620) return;
+      const seg0 = seg.getBoundingClientRect(), lb = logo.getBoundingClientRect().bottom;
+      const NUDGE = -20;   /* optical: the logo's drawing ends a little above its box */
+      bar.style.marginTop = Math.min(0, lb - seg0.bottom + NUDGE) + 'px';
+      bar.style.marginBottom = -NUDGE + 'px';   /* the grid stays where it was */
+    };
+    lift(); addEventListener('resize', lift); addEventListener('load', lift);
+    ind.style.transition = 'none'; slide(); ind.offsetWidth; ind.style.transition = '';
+  }
+
+  /* a pitch link: ?for=forest,dark-zone shows just those, in that order */
+  function pitch() {
+    const want = (new URLSearchParams(location.search).get('for') || '').split(',').map(s => s.trim()).filter(Boolean);
+    const grid = document.getElementById('grid');
+    if (!want.length || !grid || grid.dataset.pitch) return;
+    const cards = want.map(id => grid.querySelector(':scope > .card[data-id="' + CSS.escape(id) + '"]')).filter(Boolean);
+    if (!cards.length) return;
+    grid.dataset.pitch = '1';
+    for (const c of grid.querySelectorAll(':scope > .card')) if (!cards.includes(c)) c.classList.add('fx-out');
+    for (const c of cards) grid.appendChild(c);
+    if (bar) { bar.remove(); bar = null; }
+    root.classList.add('fx-pitch');
+    colsAt = null; dispatchEvent(new Event('resize'));
   }
 
   function apply(next) {
     flags = {};
     LIST.forEach(([k]) => { flags[k] = !!next[k]; root.classList.toggle('fx-' + k, flags[k]); });
+    if (flags.nosketch && /sketchbook(\.html)?$/.test(location.pathname) && !/[?&]edit=1\b/.test(location.search)) location.replace('/index.html');
     if (!flags.magnet) unMagnet();
     setNight();
     setDoodle(flags.doodle);
     setFilters(flags.filters);
+    pitch();
     applyColours(next);
     if (!flags.tilt) level();
     setBoil(flags.wobble);
@@ -546,6 +601,15 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     .fx-snap { outline: 2px dashed #1a73e8 !important; outline-offset: 4px; }
     .fx-stk img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
     @media (max-width: 620px) { .fx-stk:not(.phones) { display: none; } }
+    /* text sizes are set against a desktop window; on a phone that made them
+       a few pixels high, so there they scale up to a readable size */
+    .fx-tsz { font-size: calc(var(--fs) * 1vw); padding: calc(var(--pad) * 1vw); }
+    @media (max-width: 620px) {
+      .fx-tsz { font-size: max(15px, calc(var(--fs) * 2.7vw)); padding: max(14px, calc(var(--pad) * 1.6vw)); }
+      .fx-tsz.fx-rich, .fx-tsz .fx-rich { display: block !important; column-count: auto !important; }
+      .fx-tsz.fx-rich > *, .fx-tsz .fx-rich > * { grid-column: auto !important; }
+      .fx-stk.txt.fx-tsz:not([data-pin]) { width: min(90vw, calc(var(--w) * 2.7vw)) !important; left: max(4vw, min(calc(var(--x) * 1vw), calc(96vw - min(90vw, var(--w) * 2.7vw)))) !important; }
+    }
     .fx-stk.edit { pointer-events: auto; cursor: grab; }
     .fx-stk.edit:active { cursor: grabbing; }
     .fx-stk.edit:hover { outline: 1px dashed rgba(255, 74, 29, .6); outline-offset: 4px; }
@@ -674,8 +738,9 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
     d.className = 'card fx-tcard' + (s.cols === 2 ? ' wide' : '') + (s.phones ? ' phones' : '') + (stkOpt.edit ? ' edit' : '');
     d.dataset.tid = s.id; d.dataset.cats = 'advertising editorial personal';
     const b = document.createElement('div'); b.className = 'fx-tbox';
-    b.style.cssText = 'padding:' + (s.pad ?? 1.2) + 'vw;background:' + (s.bg || 'transparent') + ';color:' + (s.fg || 'inherit') +
-      ';font-size:' + (s.fs ?? 1.4) + 'vw;text-align:' + (s.align || 'left');
+    b.style.cssText = '--pad:' + (s.pad ?? 1.2) + ';--fs:' + (s.fs ?? 1.4) + ';background:' + (s.bg || 'transparent') + ';color:' + (s.fg || 'inherit') +
+      ';text-align:' + (s.align || 'left');
+    b.classList.add('fx-tsz');
     richify(b, s); if (stkOpt.edit) d.addEventListener('click', e => e.preventDefault());
     d.appendChild(b);
     const a = s.after || '';
@@ -771,10 +836,10 @@ window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":2
       if (s.kind === 'text') {
         // a text block: real text for visitors and search engines, so not aria-hidden
         d.removeAttribute('aria-hidden'); d.classList.add('txt');
-        d.style.padding = (s.pad ?? 1.2) + 'vw';
+        d.style.setProperty('--pad', s.pad ?? 1.2); d.style.setProperty('--w', s.w); d.style.setProperty('--x', s.x); d.classList.add('fx-tsz');
         d.style.background = s.bg || 'transparent';
         d.style.color = s.fg || 'inherit';
-        d.style.fontSize = (s.fs ?? 1.4) + 'vw';
+        d.style.setProperty('--fs', s.fs ?? 1.4);
         d.style.textAlign = s.align || 'left';
         richify(d, s); if (stkOpt.edit) d.addEventListener('click', e => e.preventDefault());
       } else {
