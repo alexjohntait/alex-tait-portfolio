@@ -1,6 +1,6 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
-window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":30,"cols":1,"zoom":103,"logo":65,"magnet":false,"peel":false,"night":false,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"filters":true,"nosketch":true,"drift":45,"accent":"#4258f4","ink":"","paper":"#f7f7f7"};
+window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":30,"cols":1,"zoom":103,"logo":65,"magnet":false,"peel":false,"night":false,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"filters":true,"nosketch":true,"drift":45,"accent":"#4258f4","ink":"#4258ff","paper":"#f7f7f7"};
 window.SITE_STICKERS = [];
 
 (() => {
