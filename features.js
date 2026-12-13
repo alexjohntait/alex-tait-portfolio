@@ -1,7 +1,7 @@
 /* Experimental features, switched on and off from Studio's Features tab.
    The next line is rewritten by Studio on Save: keep it on one line. */
 window.SITE_FEATURES = {"trail":false,"lines":false,"glow":false,"tilt":true,"wobble":false,"float":false,"mono":false,"pop":false,"eyes":false,"takeover":false,"shuffle":false,"blob":false,"sticker":false,"jelly":false,"skew":false,"disco":false,"radius":6,"gap":30,"cols":1,"zoom":103,"logo":65,"magnet":false,"peel":false,"night":false,"doodle":false,"sound":false,"confetti":false,"secret":false,"rough":false,"filters":true,"nosketch":true,"drift":45,"accent":"#4258f4","ink":"","paper":"#f7f7f7"};
-window.SITE_STICKERS = [{"id":"tmxjhju13","page":"index","x":39.8,"y":26.4,"w":22,"rot":0,"par":0,"z":"front","phones":true,"kind":"text","text":"Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of Netflix, Apple, Google and Adidas to bring campaigns a human touch.","fs":1.7,"pad":1.5,"bg":"#f2f2f2","fg":"#3300ff","align":"left","html":"<div data-at=\"1\" data-w=\"2\">Illustration and motion designer based between Bath and London. Bringing playful simplicity to briefs, using characters, colour, and exciting compositions — I've worked with the likes of <b>Netflix, Apple, Google</b> and <b>Adidas</b> to bring campaigns a human touch.</div>","tcols":3,"tgap":1.5,"mode":"grid","after":"offline-dating","cols":2},{"id":"smxjn73jz","page":"index","x":46.2,"y":68.1,"w":16,"rot":0,"par":0,"z":"front","phones":false,"pin":"t:tmxjhju13","px":0.699,"py":0,"pw":0.275,"src":"images/sticker-smxjn73js.gif"}];
+window.SITE_STICKERS = [];
 
 (() => {
   const LIST = [
