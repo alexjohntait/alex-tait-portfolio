@@ -1,19 +1,20 @@
 @import url("https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap");
 /* Written by Studio's Type tab: change it there. */
-/* STUDIO_TYPE {"font":{"family":"Google Sans","wght":"400..700","kind":"sans-serif"},"roles":{"title":{"size":90,"weight":500},"body":{"weight":500},"small":{"size":95}}} */
+/* STUDIO_TYPE {"font":{"family":"Google Sans","wght":"400..700","kind":"sans-serif"},"roles":{"title":{"size":65,"weight":400,"track":0,"lead":0.7},"body":{"weight":500},"small":{"size":125,"weight":400,"track":0,"lead":1.35}}} */
 html:root { --sans: 'Google Sans', sans-serif; --mono: 'Google Sans', sans-serif; --body: 'Google Sans', sans-serif; --display: 'Google Sans', sans-serif; }
 html body { font-family: var(--sans); }
-html .card .t, html .product-title, html .pv-nav .ti { font-weight: 500; }
-html .card .t { font-size: calc(clamp(20px, 1.7vw, 27px) * 0.9); }
-html .product-title { font-size: calc(23px * 0.9); }
-html .pv-nav .ti { font-size: calc(clamp(17px, 2vw, 22px) * 0.9); }
+html .card .t, html .product-title, html .pv-nav .ti { font-weight: 400; letter-spacing: 0em; line-height: 0.7; }
+html .card .t { font-size: calc(clamp(20px, 1.7vw, 27px) * 0.65); }
+html .product-title { font-size: calc(23px * 0.65); }
+html .pv-nav .ti { font-size: calc(clamp(17px, 2vw, 22px) * 0.65); }
 html #aboutwrap .pop-desc, html .about-cols li, html #aboutwrap .pop-meta, html .cs-desc, html .cs-chapter p, html .cs-process p, html .shop-head p, html .product-desc { font-weight: 500; }
-html .card .m { font-size: calc(14px * 0.95); }
-html .cs-facts dt { font-size: calc(13px * 0.95); }
-html .cs-facts dd { font-size: calc(16px * 0.95); }
-html .cs-next-k { font-size: calc(13px * 0.95); }
-html .cs-foot { font-size: calc(14px * 0.95); }
-html .cs-meta { font-size: calc(12.5px * 0.95); }
-html .back-link { font-size: calc(13px * 0.95); }
-html .product-price { font-size: calc(13px * 0.95); }
-html footer .note { font-size: calc(12.5px * 0.95); }
+html .card .m, html .cs-facts dt, html .cs-facts dd, html .cs-next-k, html .cs-foot, html .cs-meta, html .back-link, html .product-price, html footer .note { font-weight: 400; letter-spacing: 0em; line-height: 1.35; }
+html .card .m { font-size: calc(14px * 1.25); }
+html .cs-facts dt { font-size: calc(13px * 1.25); }
+html .cs-facts dd { font-size: calc(16px * 1.25); }
+html .cs-next-k { font-size: calc(13px * 1.25); }
+html .cs-foot { font-size: calc(14px * 1.25); }
+html .cs-meta { font-size: calc(12.5px * 1.25); }
+html .back-link { font-size: calc(13px * 1.25); }
+html .product-price { font-size: calc(13px * 1.25); }
+html footer .note { font-size: calc(12.5px * 1.25); }
