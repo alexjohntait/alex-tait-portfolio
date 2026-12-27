@@ -343,8 +343,8 @@ for (const p of PROJECTS) {
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#ff4a1d" />
   <link rel="canonical" href="${SITE}/work/${p.id}.html" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Alex Tait" />
@@ -371,7 +371,7 @@ ${JSON.stringify(jsonld, null, 2)}
 
 <header>
   <a class="menu-btn pagelink" id="page-link" href="${group === 'work' ? '../sketchbook.html' : '../index.html'}"><span>${group === 'work' ? 'Sketchbook' : 'Work'}</span></a>
-  <button class="menu-btn" id="menu-btn" aria-label="Information and menu" aria-expanded="false"><span>Info</span></button>
+  <button class="menu-btn" id="menu-btn" aria-label="Information and menu" aria-expanded="false"><svg class="info-ic" viewBox="0 0 24 24" width="1.45em" height="1.45em" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="7.4" r="1.45" fill="currentColor"/><path d="M12 10.8v6.6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="vh">Info</span></button>
 </header>
 
 <main class="cs">

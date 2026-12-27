@@ -440,12 +440,16 @@ window.SITE_STICKERS = [];
     .grid > .card { translate: var(--mx, 0px) calc(var(--my, 0px) + var(--dy, 0px)); }
     /* a segmented control, as on apple.com: one grey track, plain labels,
        and a dark pill that slides to the chosen one */
-    @media (min-width: 621px) { .fx-filterbar { display: flex; justify-content: flex-end; } }
+    /* it floats in the bottom-right corner, so it is always to hand while scrolling */
+    .fx-filterbar { position: fixed; z-index: 60; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
+    @media (min-width: 621px) { .fx-filterbar { right: clamp(20px, 3vw, 48px); bottom: clamp(20px, 3vw, 40px); } }
     html.fx-nosketch a[href$="sketchbook.html"] { display: none !important; }
-    .fx-filterbar { padding: 0 0 clamp(18px, 2vw, 30px); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    .fx-filterbar { max-width: calc(100vw - 32px); overflow-x: auto; scrollbar-width: none; border-radius: 99px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08); }
     .fx-filterbar::-webkit-scrollbar { display: none; }
     .fx-seg { position: relative; display: inline-flex; padding: 4px; border-radius: 99px;
-      background: color-mix(in srgb, var(--ink) 7%, var(--paper)); isolation: isolate; }
+      background: color-mix(in srgb, color-mix(in srgb, var(--ink) 7%, var(--paper)) 82%, transparent);
+      -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); isolation: isolate; }
     .fx-seg-i { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 99px; background: var(--ink);
       transition: translate .38s cubic-bezier(.3,.7,.2,1), width .38s cubic-bezier(.3,.7,.2,1); }
     .fx-seg button { flex: 0 0 auto; border: 0; background: none; color: var(--ink); cursor: pointer; white-space: nowrap;
@@ -530,6 +534,10 @@ window.SITE_STICKERS = [];
     const lift = () => {
       if (!bar) return;
       bar.style.marginTop = ''; bar.style.marginBottom = '';
+      /* floating, its right edge on the grid's right edge */
+      const g = document.getElementById('grid').getBoundingClientRect();
+      bar.style.right = Math.max(12, document.documentElement.clientWidth - g.right) + 'px';
+      return;
       const logo = document.querySelector('#name img');
       if (!logo || innerWidth <= 620) return;
       const seg0 = seg.getBoundingClientRect(), lb = logo.getBoundingClientRect().bottom;
@@ -555,6 +563,16 @@ window.SITE_STICKERS = [];
     root.classList.add('fx-pitch');
     colsAt = null; dispatchEvent(new Event('resize'));
   }
+
+  /* the Info close mark sits exactly where the Info icon is */
+  function placeClose() {
+    const ic = document.querySelector('#menu-btn .info-ic'), x = document.getElementById('about-x');
+    if (!ic || !x) return;
+    const r = ic.getBoundingClientRect(); if (!r.width) return;
+    Object.assign(x.style, { top: r.top + 'px', left: r.left + 'px', right: 'auto', width: r.width + 'px', height: r.height + 'px' });
+  }
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#menu-btn')) requestAnimationFrame(placeClose); }, true);
+  addEventListener('resize', placeClose);
 
   function apply(next) {
     flags = {};

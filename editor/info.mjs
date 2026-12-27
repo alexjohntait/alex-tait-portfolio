@@ -87,7 +87,7 @@ export function panel(info, projects) {
   const html = body(info, projects);
   return `<div class="popwrap" id="aboutwrap" role="dialog" aria-modal="true" aria-label="About Alex Tait">
   <div class="pop if-pop" id="about-pop">
-    <button class="pop-x" id="about-x" aria-label="Close">✕</button>
+    <button class="pop-x" id="about-x" aria-label="Close"><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <div class="pop-body if-body">${html}${html.includes('id="reel-link"') ? '' : '<a href="#showreel" id="reel-link" hidden>Showreel</a>'}
     </div>
   </div>
@@ -99,8 +99,10 @@ export const CSS = `
   #aboutwrap { padding: 0; background: color-mix(in srgb, var(--ink) 30%, transparent); }
   #aboutwrap .if-pop { width: 100%; min-height: 100%; border: 0; background: var(--accent); color: #fff; }
   #aboutwrap .if-body { padding: clamp(28px, 5vw, 96px) var(--gx) clamp(40px, 6vw, 100px); max-width: calc(1240px + 2 * var(--gx)); margin: 0 auto; }
-  #aboutwrap .pop-x { background: #fff; color: var(--accent); border-radius: 50%; top: clamp(16px, 2vw, 32px); right: clamp(16px, 2vw, 32px); width: 48px; height: 48px; }
-  #aboutwrap .pop-x:hover { background: var(--ink); color: #fff; }
+  /* the close mark is the Info "i" turned to an x: same size, line and place (features.js puts it there) */
+  #aboutwrap .pop-x { position: fixed; background: none; color: #fff; border-radius: 50%; padding: 0; top: clamp(16px, 2vw, 32px); right: clamp(16px, 2vw, 32px); width: 35px; height: 35px; transition: opacity .2s; }
+  #aboutwrap .pop-x:hover { background: none; opacity: .7; }
+  #aboutwrap .pop-x svg { display: block; }
   #aboutwrap a { color: inherit; text-underline-offset: .18em; }
   #aboutwrap ::selection { background: #fff; color: var(--accent); }
   #aboutwrap :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

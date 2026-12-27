@@ -9,8 +9,8 @@
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#ff4a1d" />
   <link rel="canonical" href="https://alexjohntait.com/work/paws-for-thought.html" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Alex Tait" />
@@ -130,7 +130,7 @@
   @media (min-width: 821px) {
     .menu-btn { height: var(--gx); }
   }
-  .menu-btn:hover { color: var(--accent-sm); }
+  .menu-btn:hover { color: var(--accent-sm); } .menu-btn .info-ic{display:block} .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   /* ─── the work, as a grid ───
      Three across on a desktop, two on a tablet, one on a phone.
 
@@ -650,7 +650,7 @@
 
 <header>
   <a class="menu-btn pagelink" id="page-link" href="../index.html"><span>Work</span></a>
-  <button class="menu-btn" id="menu-btn" aria-label="Information and menu" aria-expanded="false"><span>Info</span></button>
+  <button class="menu-btn" id="menu-btn" aria-label="Information and menu" aria-expanded="false"><svg class="info-ic" viewBox="0 0 24 24" width="1.45em" height="1.45em" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="7.4" r="1.45" fill="currentColor"/><path d="M12 10.8v6.6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span class="vh">Info</span></button>
 </header>
 
 <main class="cs">
@@ -780,6 +780,9 @@ addEventListener('keydown', e => {
     getComputedStyle(document.documentElement).getPropertyValue('--sig-ink')) || 0;
 
   function capOffset() {
+    /* an icon: its own top edge is the line to match */
+    const ic = btn.querySelector('.info-ic');
+    if (ic) return ic.getBoundingClientRect().top - btn.getBoundingClientRect().top;
     /* a zero-size inline box sits on the baseline, so its top is the baseline */
     const span = btn.querySelector('span') || btn;
     const mark = document.createElement('i');
